@@ -66,12 +66,14 @@ enum morse_cmd_id
 
     MORSE_CMD_ID_SET_CONTROL_RESPONSE = 0x1009,
 
+    MORSE_CMD_ID_EVT_STA_STATE = 0x4001,
     MORSE_CMD_ID_EVT_BEACON_LOSS = 0x4002,
     MORSE_CMD_ID_EVT_UMAC_TRAFFIC_CONTROL = 0x4004,
     MORSE_CMD_ID_EVT_DHCP_LEASE_UPDATE = 0x4005,
     MORSE_CMD_ID_EVT_HW_SCAN_DONE = 0x4011,
     MORSE_CMD_ID_EVT_CONNECTION_LOSS = 0x4013,
     MORSE_CMD_ID_EVT_CQM_RSSI_NOTIFY = 0x4015,
+    MORSE_CMD_ID_EVT_NDP_PROBE_REQUEST_RECEIVED = 0x4017,
 
     MORSE_CMD_ID_SET_RESPONSE_INDICATION = 0x8007,
     MORSE_CMD_ID_SET_TRANSMISSION_RATE = 0x8009,
@@ -915,6 +917,14 @@ struct MM_PACKED morse_cmd_resp_set_control_response
     uint32_t status;
 };
 
+struct MM_PACKED morse_cmd_evt_sta_state
+{
+    struct morse_cmd_header hdr;
+    uint8_t sta_addr[MORSE_CMD_MAC_ADDR_LEN];
+    uint16_t aid;
+    uint16_t state;
+};
+
 struct MM_PACKED morse_cmd_evt_beacon_loss
 {
     struct morse_cmd_header hdr;
@@ -968,6 +978,13 @@ struct MM_PACKED morse_cmd_evt_cqm_rssi_notify
     struct morse_cmd_header hdr;
     int16_t rssi;
     uint16_t event;
+};
+
+struct MM_PACKED morse_cmd_evt_ndp_probe_request_received
+{
+    struct morse_cmd_header hdr;
+    uint8_t rx_bw_mhz;
+    uint8_t is_pv1;
 };
 
 struct MM_PACKED morse_cmd_req_set_response_indication

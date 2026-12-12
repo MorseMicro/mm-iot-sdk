@@ -637,6 +637,12 @@ static int wpa_supplicant_conf_ap(struct wpa_supplicant *wpa_s,
 
 	if (wpa_key_mgmt_wpa_psk(ssid->key_mgmt))
 		bss->wpa = ssid->proto;
+
+#ifdef CONFIG_OWE
+	if (ssid->key_mgmt == WPA_KEY_MGMT_OWE)
+		bss->wpa = ssid->proto;
+#endif /* CONFIG_OWE */
+
 	if (ssid->key_mgmt == DEFAULT_KEY_MGMT)
 		bss->wpa_key_mgmt = WPA_KEY_MGMT_PSK;
 	else
@@ -712,6 +718,12 @@ static int wpa_supplicant_conf_ap(struct wpa_supplicant *wpa_s,
 	}
 
 	bss->sae_pwe = wpas_get_ssid_sae_pwe(wpa_s, ssid);
+
+	if (wpa_s->conf->sae_groups && wpa_s->conf->sae_groups[0] > 0) {
+		bss->sae_groups = int_array_dup(wpa_s->conf->sae_groups);
+		if (!bss->sae_groups)
+			return -1;
+	}
 #endif /* CONFIG_SAE */
 
 	if (wpa_s->conf->go_interworking) {

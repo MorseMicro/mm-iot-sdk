@@ -344,9 +344,6 @@ struct wpa_global {
 #endif /* CONFIG_WIFI_DISPLAY */
 
 	struct psk_list_entry *add_psk; /* From group formation */
-#ifdef CONFIG_MORSE_STANDBY_MODE
-	char *standby_session_dir;
-#endif
 };
 
 

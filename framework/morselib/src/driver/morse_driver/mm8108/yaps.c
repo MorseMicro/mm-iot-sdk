@@ -49,32 +49,6 @@ static mmtrace_channel yaps_channel_handle;
 #define MAX_PKTS_PER_RX_TXN 32
 #endif
 
-static struct morse_skbq *skbq_yaps_tc_q_from_aci(struct driver_data *driverd, int aci)
-{
-    struct morse_yaps *yaps = &driverd->chip_if->yaps;
-
-    if (aci >= (int)ARRAY_SIZE(yaps->data_tx_qs))
-    {
-        return NULL;
-    }
-    return &yaps->data_tx_qs[aci];
-}
-
-static struct morse_skbq *skbq_yaps_bcn_q(struct driver_data *driverd)
-{
-    return &driverd->chip_if->yaps.beacon_q;
-}
-
-static struct morse_skbq *skbq_yaps_mgmt_q(struct driver_data *driverd)
-{
-    return &driverd->chip_if->yaps.mgmt_q;
-}
-
-static struct morse_skbq *skbq_yaps_cmd_q(struct driver_data *driverd)
-{
-    return &driverd->chip_if->yaps.cmd_q;
-}
-
 static int yaps_irq_handler(struct driver_data *driverd, uint32_t status)
 {
     if (test_bit(status, MORSE_INT_YAPS_FC_PKT_WAITING_IRQN))
@@ -92,15 +66,9 @@ static int yaps_irq_handler(struct driver_data *driverd, uint32_t status)
 
 const struct chip_if_ops morse_yaps_ops = {
     .init = morse_yaps_hw_init,
-    .skbq_get_tx_buffered_count = morse_yaps_get_tx_buffered_count,
     .finish = morse_yaps_hw_finish,
-    .skbq_bcn_tc_q = skbq_yaps_bcn_q,
-    .skbq_mgmt_tc_q = skbq_yaps_mgmt_q,
-    .skbq_cmd_tc_q = skbq_yaps_cmd_q,
-    .skbq_tc_q_from_aci = skbq_yaps_tc_q_from_aci,
     .chip_if_handle_irq = yaps_irq_handler,
     .chip_if_work = morse_yaps_work,
-    .tx_stale_work = morse_yaps_stale_tx_work,
 };
 
 static bool yaps_read_pkt(struct morse_yaps *yaps)
@@ -140,7 +108,7 @@ static bool yaps_read_pkt(struct morse_yaps *yaps)
         goto exit;
     }
 
-    if (yaps->driverd->chip_if->validate_skb_checksum && !morse_validate_skb_checksum(mmpkt->buf))
+    if (driverd->chip_if.validate_skb_checksum && !morse_validate_skb_checksum(mmpkt->buf))
     {
         MMLOG_WRN("SKB checksum is invalid hdr:[c:%02X s:%02X len:%d]",
                   hdr->channel,
@@ -186,7 +154,7 @@ static bool yaps_read_pkt(struct morse_yaps *yaps)
 exit:
     mmpkt_release(mmpkt);
 
-    morse_hw_pager_update_consec_failure_cnt(yaps->driverd, ret);
+    morse_hw_pager_update_consec_failure_cnt(driverd, ret);
     return more_packets;
 }
 
@@ -209,7 +177,7 @@ static int morse_yaps_tx(struct morse_yaps *yaps, struct morse_skbq *mq)
         return 0;
     }
 
-    if (mq == &yaps->cmd_q)
+    if (mq == &yaps->driverd->chip_if.cmd_q)
     {
         if (morse_skbq_purge(mq, &mq->pending))
         {
@@ -294,17 +262,17 @@ static bool morse_yaps_tx_data_handler(struct morse_yaps *yaps)
     struct driver_data *driverd = yaps->driverd;
     for (aci = MORSE_ACI_VO; aci >= 0; aci--)
     {
-        struct morse_skbq *data_q = skbq_yaps_tc_q_from_aci(yaps->driverd, aci);
+        struct morse_skbq *data_q = skbq_tc_q_from_aci(driverd, aci);
 
         if (!driver_is_data_tx_allowed(driverd))
         {
             break;
         }
 
-        yaps->chip_queue_full.is_full = morse_yaps_tx(yaps, data_q);
+        yaps->chip_queue_full = morse_yaps_tx(yaps, data_q);
         count += morse_skbq_count(data_q);
 
-        if (yaps->chip_queue_full.is_full)
+        if (yaps->chip_queue_full)
         {
             break;
         }
@@ -320,7 +288,7 @@ static bool morse_yaps_tx_data_handler(struct morse_yaps *yaps)
 
 static bool morse_yaps_tx_cmd_handler(struct morse_yaps *yaps)
 {
-    struct morse_skbq *cmd_q = &yaps->cmd_q;
+    struct morse_skbq *cmd_q = &yaps->driverd->chip_if.cmd_q;
 
     morse_yaps_tx(yaps, cmd_q);
     return (morse_skbq_count(cmd_q) > 0);
@@ -328,7 +296,7 @@ static bool morse_yaps_tx_cmd_handler(struct morse_yaps *yaps)
 
 static bool morse_yaps_tx_beacon_handler(struct morse_yaps *yaps)
 {
-    struct morse_skbq *beacon_q = &yaps->beacon_q;
+    struct morse_skbq *beacon_q = &yaps->driverd->chip_if.beacon_q;
 
     morse_yaps_tx(yaps, beacon_q);
     return (morse_skbq_count(beacon_q) > 0);
@@ -336,7 +304,7 @@ static bool morse_yaps_tx_beacon_handler(struct morse_yaps *yaps)
 
 static bool morse_yaps_tx_mgmt_handler(struct morse_yaps *yaps)
 {
-    struct morse_skbq *mgmt_q = &yaps->mgmt_q;
+    struct morse_skbq *mgmt_q = &yaps->driverd->chip_if.mgmt_q;
 
     morse_yaps_tx(yaps, mgmt_q);
     return (morse_skbq_count(mgmt_q) > 0);
@@ -355,39 +323,6 @@ static bool morse_yaps_rx_handler(struct morse_yaps *yaps)
     return more_packets;
 }
 
-void morse_yaps_stale_tx_work(struct driver_data *driverd)
-{
-    size_t i;
-    int flushed = 0;
-    struct morse_yaps *yaps;
-
-    bool pending = driver_task_notification_check_and_clear(driverd, DRV_EVT_STALE_TX_STATUS_PEND);
-
-    if (!pending || !driverd->chip_if || !driverd->stale_status.enabled)
-    {
-        return;
-    }
-
-    yaps = &driverd->chip_if->yaps;
-    flushed += morse_skbq_check_for_stale_tx(&yaps->beacon_q);
-    flushed += morse_skbq_check_for_stale_tx(&yaps->mgmt_q);
-
-    for (i = 0; i < ARRAY_SIZE(yaps->data_tx_qs); i++)
-    {
-        flushed += morse_skbq_check_for_stale_tx(&yaps->data_tx_qs[i]);
-    }
-
-    if (flushed)
-    {
-        MMLOG_WRN("Flushed %d stale TX SKBs\n", flushed);
-
-        if (!driverd->ps.suspended && (morse_yaps_get_tx_buffered_count(driverd) == 0))
-        {
-            driver_task_notify_event(driverd, DRV_EVT_PS_DELAYED_EVAL_PEND);
-        }
-    }
-}
-
 void morse_yaps_work(struct driver_data *driverd)
 {
     bool network_activity = false;
@@ -402,14 +337,7 @@ void morse_yaps_work(struct driver_data *driverd)
         return;
     }
 
-    MMOSAL_DEV_ASSERT(driverd->chip_if != NULL);
-    if (driverd->chip_if == NULL)
-    {
-        MMLOG_WRN("chip_if NULL\n");
-        return;
-    }
-
-    struct morse_yaps *yaps = &driverd->chip_if->yaps;
+    struct morse_yaps *yaps = &driverd->chip_if.yaps;
 
     morse_ps_disable(driverd, PS_WAKER_PAGESET);
     morse_trns_claim(driverd);
@@ -424,10 +352,10 @@ void morse_yaps_work(struct driver_data *driverd)
         network_activity = true;
     }
 
-    if (driver_task_notification_is_pending(yaps->driverd, DRV_EVT_TX_MASK))
+    if (driver_task_notification_is_pending(driverd, DRV_EVT_TX_MASK))
     {
         int update_stat_rc = morse_yaps_hw_update_status(yaps);
-        morse_hw_pager_update_consec_failure_cnt(yaps->driverd, update_stat_rc);
+        morse_hw_pager_update_consec_failure_cnt(driverd, update_stat_rc);
         if (update_stat_rc)
         {
             MMLOG_WRN("YAPS HW update status failed with code %d\n", update_stat_rc);
@@ -480,10 +408,10 @@ void morse_yaps_work(struct driver_data *driverd)
 
     if (driver_task_notification_check_and_clear(driverd, DRV_EVT_TX_PACKET_FREED_UP_PEND))
     {
-        yaps->chip_queue_full.is_full = false;
+        yaps->chip_queue_full = false;
     }
 
-    if (yaps->chip_queue_full.is_full)
+    if (yaps->chip_queue_full)
     {
         goto exit;
     }
@@ -508,98 +436,20 @@ exit_no_eval:
     morse_ps_enable(driverd, PS_WAKER_PAGESET);
 }
 
-int morse_yaps_get_tx_status_pending_count(struct driver_data *driverd)
+int morse_yaps_init(struct driver_data *driverd, struct morse_yaps *yaps)
 {
-    size_t i;
-    int count = 0;
-    struct morse_yaps *yaps;
-
-    if (!driverd->chip_if)
-    {
-        return 0;
-    }
-
-    yaps = &driverd->chip_if->yaps;
-    count += yaps->beacon_q.pending.len;
-    count += yaps->mgmt_q.pending.len;
-    count += yaps->cmd_q.pending.len;
-
-    for (i = 0; i < ARRAY_SIZE(yaps->data_tx_qs); i++)
-    {
-        count += yaps->data_tx_qs[i].pending.len;
-    }
-
-    return count;
-}
-
-int morse_yaps_get_tx_buffered_count(struct driver_data *driverd)
-{
-    size_t i;
-    int count = 0;
-    struct morse_yaps *yaps;
-
-    if (!driverd->chip_if)
-    {
-        return 0;
-    }
-
-    yaps = &driverd->chip_if->yaps;
-    count += yaps->beacon_q.skbq.len + yaps->beacon_q.pending.len;
-    count += yaps->mgmt_q.skbq.len + yaps->mgmt_q.pending.len;
-    count += yaps->cmd_q.skbq.len + yaps->cmd_q.pending.len;
-
-    for (i = 0; i < ARRAY_SIZE(yaps->data_tx_qs); i++)
-    {
-        count += morse_skbq_count_tx_ready(&yaps->data_tx_qs[i]) + yaps->data_tx_qs[i].pending.len;
-    }
-
-    return count;
-}
-
-int morse_yaps_init(struct driver_data *driverd, struct morse_yaps *yaps, uint8_t flags)
-{
-    size_t i;
-
     YAPS_TRACE_INIT();
 
     yaps->driverd = driverd;
-    yaps->flags = flags;
-    driverd->chip_if->active_chip_if = MORSE_CHIP_IF_YAPS;
+    struct morse_chip_if_state *chip_if = &driverd->chip_if;
 
-    if (yaps->flags & MORSE_CHIP_IF_FLAGS_DATA)
+    morse_skbq_init(driverd, &chip_if->cmd_q);
+    morse_skbq_init(driverd, &chip_if->beacon_q);
+    morse_skbq_init(driverd, &chip_if->mgmt_q);
+    for (size_t i = 0; i < ARRAY_SIZE(chip_if->data_tx_qs); i++)
     {
-        morse_skbq_init(driverd, true, &yaps->beacon_q, MORSE_CHIP_IF_FLAGS_DATA);
-        morse_skbq_init(driverd, true, &yaps->mgmt_q, MORSE_CHIP_IF_FLAGS_DATA);
-        for (i = 0; i < ARRAY_SIZE(yaps->data_tx_qs); i++)
-        {
-            morse_skbq_init(driverd, false, &yaps->data_tx_qs[i], MORSE_CHIP_IF_FLAGS_DATA);
-        }
-    }
-
-    if (yaps->flags & MORSE_CHIP_IF_FLAGS_COMMAND)
-    {
-        morse_skbq_init(driverd, false, &yaps->cmd_q, MORSE_CHIP_IF_FLAGS_COMMAND);
+        morse_skbq_init(driverd, &chip_if->data_tx_qs[i]);
     }
 
     return 0;
-}
-
-void morse_yaps_finish(struct morse_yaps *yaps)
-{
-    size_t i;
-
-    if (yaps->flags & MORSE_CHIP_IF_FLAGS_DATA)
-    {
-        morse_skbq_finish(&yaps->beacon_q);
-        morse_skbq_finish(&yaps->mgmt_q);
-        for (i = 0; i < ARRAY_SIZE(yaps->data_tx_qs); i++)
-        {
-            morse_skbq_finish(&yaps->data_tx_qs[i]);
-        }
-    }
-
-    if (yaps->flags & MORSE_CHIP_IF_FLAGS_COMMAND)
-    {
-        morse_skbq_finish(&yaps->cmd_q);
-    }
 }

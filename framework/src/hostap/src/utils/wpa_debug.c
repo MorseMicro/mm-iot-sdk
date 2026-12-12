@@ -41,11 +41,11 @@ static FILE *out_file = NULL;
 #include <android/log.h>
 
 #ifndef ANDROID_LOG_NAME
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 #define ANDROID_LOG_NAME	"wpa_supplicant_s1g"
 #else
 #define ANDROID_LOG_NAME	"wpa_supplicant"
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 #endif /* ANDROID_LOG_NAME */
 
 static int wpa_to_android_level(int level)
@@ -97,11 +97,11 @@ void wpa_debug_print_timestamp(void)
 
 void wpa_debug_open_syslog(void)
 {
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	openlog("wpa_supplicant_s1g", LOG_PID | LOG_NDELAY, LOG_HOSTAPD);
 #else
 	openlog("wpa_supplicant", LOG_PID | LOG_NDELAY, LOG_HOSTAPD);
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 	wpa_debug_syslog++;
 }
 

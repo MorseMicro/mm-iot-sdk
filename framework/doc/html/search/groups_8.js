@@ -1,4 +1,26 @@
 var searchData=
 [
-  ['ping_20configuration_20variables_0',['ping configuration variables',['../group__MMAGIC__CONTROLLER__PING__CONFIG.html',1,'']]]
+  ['ie_20add_20clear_20api_0',['WLAN Vendor Specific IE add / clear API',['../group__MMWLAN__VENDOR__IE__API.html',1,'']]],
+  ['ie_20filter_20api_1',['WLAN Beacon Vendor Specific IE Filter API',['../group__MMWLAN__BEACON__VENDOR__IE__FILTER__API.html',1,'']]],
+  ['implementation_2',['Serial Line Internet Protocol (SLIP) implementation.',['../group__SLIP.html',1,'']]],
+  ['infrastructure_3',['Morse Micro Logging Infrastructure',['../group__MMLOG.html',1,'']]],
+  ['infrastructure_4',['MMAGIC: CLI and Machine-to-Machine interface infrastructure',['../group__MMAGIC.html',1,'']]],
+  ['initialization_20deinitialization_5',['Initialization/deinitialization',['../group__MMAGIC__CONTROLLER__INIT.html',1,'']]],
+  ['initialization_20deinitialization_20api_6',['WLAN Initialization/Deinitialization API',['../group__MMWLAN__INIT.html',1,'']]],
+  ['interface_7',['interface',['../group__MMHAL__WLAN__SDIO.html',1,'WLAN HAL API for SDIO interface'],['../group__MMHAL__WLAN__SPI.html',1,'WLAN HAL API for SPI interface']]],
+  ['interface_20cli_8',['Morse Command Line Interface (CLI)',['../group__MMAGIC__CLI.html',1,'']]],
+  ['interface_20controller_20api_9',['Morse M2M Interface Controller API',['../group__MMAGIC__CONTROLLER.html',1,'']]],
+  ['interface_20controller_20data_20link_20api_10',['Morse M2M Interface Controller Data Link API',['../group__MMAGIC__DATALINK__CONTROLLER.html',1,'']]],
+  ['interface_20infrastructure_11',['MMAGIC: CLI and Machine-to-Machine interface infrastructure',['../group__MMAGIC.html',1,'']]],
+  ['internal_20use_12',['Data types, etc., for internal use',['../group__MMAGIC__CONTROLLER__INTERNAL.html',1,'']]],
+  ['internet_20protocol_20slip_20implementation_13',['Serial Line Internet Protocol (SLIP) implementation.',['../group__SLIP.html',1,'']]],
+  ['io_20supports_20secure_20connections_20using_14',['Module socket: Socket IO, supports secure connections using',['../group__MMAGIC__CONTROLLER__SOCKET.html',1,'']]],
+  ['ip_20configuration_20variables_15',['ip configuration variables',['../group__MMAGIC__CONTROLLER__IP__CONFIG.html',1,'']]],
+  ['ip_20stack_20abstraction_20layer_20mmipal_20api_16',['Morse Micro IP Stack Abstraction Layer (MMIPAL) API',['../group__MMIPAL.html',1,'']]],
+  ['ip_20stack_20management_17',['Module ip: IP Stack Management',['../group__MMAGIC__CONTROLLER__IP.html',1,'']]],
+  ['ip_3a_20ip_20stack_20management_18',['Module ip: IP Stack Management',['../group__MMAGIC__CONTROLLER__IP.html',1,'']]],
+  ['iperf_19',['Morse Micro Iperf',['../group__MMIPERF.html',1,'']]],
+  ['iperf_20application_20',['Module iperf: Iperf application.',['../group__MMAGIC__CONTROLLER__IPERF.html',1,'']]],
+  ['iperf_20configuration_20variables_21',['iperf configuration variables',['../group__MMAGIC__CONTROLLER__IPERF__CONFIG.html',1,'']]],
+  ['iperf_3a_20iperf_20application_22',['Module iperf: Iperf application.',['../group__MMAGIC__CONTROLLER__IPERF.html',1,'']]]
 ];

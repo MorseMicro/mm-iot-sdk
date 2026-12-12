@@ -8,9 +8,12 @@ var group__MMWLAN__AP =
     [ "mmwlan_ap_args", "structmmwlan__ap__args.html", [
       [ "async_start", "structmmwlan__ap__args.html#a69607f4be5d5168749aecc6c9573412a", null ],
       [ "beacon_interval_tus", "structmmwlan__ap__args.html#a0ec1ec773b861e823fc4c20d0777e862", null ],
+      [ "bss_color", "structmmwlan__ap__args.html#ab22c2c0dd72333a46c20fa67d751dd6d", null ],
       [ "bssid", "structmmwlan__ap__args.html#a8c6f7cd1ccb4233566698bc54966138f", null ],
+      [ "client_isolation", "structmmwlan__ap__args.html#ad093437e933346cb958e714e9d54727f", null ],
       [ "dtim_period", "structmmwlan__ap__args.html#aff9b412cd2d164200d644ef47444da5c", null ],
       [ "max_stas", "structmmwlan__ap__args.html#a702c67e18040f41e52518427391e2ef4", null ],
+      [ "op_bw_mhz", "structmmwlan__ap__args.html#ab21c21b867b9cbddff725cfa34f45f9b", null ],
       [ "op_class", "structmmwlan__ap__args.html#a60f175204462b5f51a962075e20d9e43", null ],
       [ "passphrase", "structmmwlan__ap__args.html#abbf67de7b1800d41814eca41b1bbfc8e", null ],
       [ "passphrase_len", "structmmwlan__ap__args.html#aea53db5e3003ef51e6bb2d7e4b49814d", null ],
@@ -30,6 +33,7 @@ var group__MMWLAN__AP =
     [ "MMWLAN_DEFAULT_AP_BEACON_INTERVAL_TUS", "group__MMWLAN__AP.html#gade71e33dc06fd110459e9914011f3bee", null ],
     [ "MMWLAN_DEFAULT_AP_DTIM_PERIOD", "group__MMWLAN__AP.html#ga13db9da2c16c742b3c4f48e271947e0d", null ],
     [ "MMWLAN_DEFAULT_AP_MAX_STAS", "group__MMWLAN__AP.html#gadce3323a0b305ef1125330fa5e457cf6", null ],
+    [ "MMWLAN_MAX_BSS_COLOR", "group__MMWLAN__AP.html#ga2725c916a0b351cf74199566d3893b3a", null ],
     [ "mmwlan_ap_sta_status_cb_t", "group__MMWLAN__AP.html#gad6376e7e09577fc3f95c0aedef964e50", null ],
     [ "mmwlan_ap_sta_state", "group__MMWLAN__AP.html#ga03b994d1e0ad93b3449e0d2687dd9929", [
       [ "MMWLAN_AP_STA_UNKNOWN", "group__MMWLAN__AP.html#gga03b994d1e0ad93b3449e0d2687dd9929ad4e28299d3fa5fd33f8c82bb797abc9d", null ],

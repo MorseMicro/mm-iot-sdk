@@ -1502,6 +1502,13 @@ static int wpa_driver_nl80211_own_ifindex(struct i802_bss *bss,
 		if (wpa_driver_nl80211_finish_drv_init(bss, NULL, NULL,
 						       WPA_P2P_MODE_WFD_R1) < 0)
 			return -1;
+		/* Re-register the new ifindex so that handle_eapol() accepts
+		 * EAPOL frames received on the re-created interface.
+		 * finish_drv_init() updates drv->ifindex to the new value but
+		 * does not call add_ifidx(), leaving if_indices empty and
+		 * causing nl80211_has_ifidx() to reject all EAPOL RX.
+		 */
+		add_ifidx(drv, drv->ifindex, IFIDX_ANY);
 		return 1;
 	}
 
@@ -1819,7 +1826,6 @@ static void wpa_driver_nl80211_event_rtm_dellink(void *ctx,
 struct nl80211_get_assoc_freq_arg {
 	struct wpa_driver_nl80211_data *drv;
 	unsigned int assoc_freq;
-	unsigned int assoc_freq_offset;
 	unsigned int ibss_freq;
 	u8 assoc_bssid[ETH_ALEN];
 	u8 assoc_ssid[SSID_MAX_LEN];
@@ -1871,12 +1877,13 @@ static int nl80211_get_assoc_freq_handler(struct nl_msg *msg, void *arg)
 		if (!drv->sta_mlo_info.valid_links ||
 		    drv->sta_mlo_info.assoc_link_id == link_id) {
 			ctx->assoc_freq = freq;
-			if (bss[NL80211_BSS_FREQUENCY_OFFSET])
-				ctx->assoc_freq_offset =
-					nla_get_u32(bss[NL80211_BSS_FREQUENCY_OFFSET]);
-
-			wpa_printf(MSG_DEBUG, "nl80211: Associated on %u.%u MHz",
-				   ctx->assoc_freq, ctx->assoc_freq_offset);
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
+			wpa_printf(MSG_DEBUG, "nl80211: Associated on %u MHz (5 GHz mapped)",
+				   ctx->assoc_freq);
+#else
+			wpa_printf(MSG_DEBUG, "nl80211: Associated on %u MHz",
+					ctx->assoc_freq);
+#endif
 		}
 	}
 	if (status == NL80211_BSS_STATUS_IBSS_JOINED &&
@@ -4518,17 +4525,13 @@ retry:
 		if (nla_put(msg, NL80211_ATTR_MAC, ETH_ALEN, params->bssid))
 			goto fail;
 	}
-	if (params->freq_khz) {
-		wpa_printf(MSG_DEBUG, "  * freq=%d kHz", params->freq_khz);
-		if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ,
-				KHZ_TO_MHZ(params->freq_khz)))
-			goto fail;
-		if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ_OFFSET,
-				KHZ_TO_S1G_OFFSET(params->freq_khz)))
-			goto fail;
-	}
-	else if(params->freq){
-		wpa_printf(MSG_DEBUG, "  * freq=%d MHz", params->freq);
+	if (params->freq) {
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
+		wpa_printf(MSG_DEBUG, "  * mapped freq=%d",
+#else
+		wpa_printf(MSG_DEBUG, "  * freq=%d",
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
+		params->freq);
 		if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ, params->freq))
 			goto fail;
 	}
@@ -5433,27 +5436,6 @@ err:
 #endif /* CONFIG_DRIVER_NL80211_QCA */
 
 
-static enum nl80211_chan_width nl80211_s1g_ch_width_parse(
-	const struct hostapd_freq_params *freq)
-{
-	switch (freq->bandwidth) {
-	case 1:
-		return NL80211_CHAN_WIDTH_1;
-	case 2:
-		return NL80211_CHAN_WIDTH_2;
-	case 4:
-		return NL80211_CHAN_WIDTH_4;
-	case 8:
-		return NL80211_CHAN_WIDTH_8;
-	case 16:
-		return NL80211_CHAN_WIDTH_16;
-	default:
-		return 0;
-	}
-	return 0;
-}
-
-
 static int nl80211_put_freq_params(struct nl_msg *msg,
 				   const struct hostapd_freq_params *freq)
 {
@@ -5462,27 +5444,13 @@ static int nl80211_put_freq_params(struct nl_msg *msg,
 	u8 channel;
 
 	wpa_printf(MSG_DEBUG, "  * freq=%d", freq->freq);
-	if (is_s1g_freq(freq->freq_khz)) {
-		if (nla_put_u32(msg,
-				NL80211_ATTR_WIPHY_FREQ,
-				KHZ_TO_MHZ(freq->freq_khz)))
-		return -ENOBUFS;
-	} else {
-		if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ, freq->freq))
-			return -ENOBUFS;
-	}
-
-	wpa_printf(MSG_DEBUG, "  * freq_offset=%d",
-		   KHZ_TO_S1G_OFFSET(freq->freq_khz));
-	if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ_OFFSET,
-			KHZ_TO_S1G_OFFSET(freq->freq_khz)))
+	if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ, freq->freq))
 		return -ENOBUFS;
 
 	wpa_printf(MSG_DEBUG, "  * eht_enabled=%d", freq->eht_enabled);
 	wpa_printf(MSG_DEBUG, "  * he_enabled=%d", freq->he_enabled);
 	wpa_printf(MSG_DEBUG, "  * vht_enabled=%d", freq->vht_enabled);
 	wpa_printf(MSG_DEBUG, "  * ht_enabled=%d", freq->ht_enabled);
-	wpa_printf(MSG_DEBUG, "  * s1g_enabled=%d", freq->s1g_enabled);
 	wpa_printf(MSG_DEBUG, "  * radar_background=%d",
 		   freq->radar_background);
 
@@ -5490,14 +5458,7 @@ static int nl80211_put_freq_params(struct nl_msg *msg,
 	is_24ghz = hw_mode == HOSTAPD_MODE_IEEE80211G ||
 		hw_mode == HOSTAPD_MODE_IEEE80211B;
 
-	if (freq->s1g_enabled) {
-		wpa_printf(MSG_DEBUG, "  * bandwidth=%d", freq->bandwidth);
-		cw = nl80211_s1g_ch_width_parse(freq);
-		if (!cw)
-			return -EINVAL;
-		if (nla_put_u32(msg, NL80211_ATTR_CHANNEL_WIDTH, cw))
-			return -ENOBUFS;
-	} else if (freq->vht_enabled ||
+	if (freq->vht_enabled ||
 	    ((freq->he_enabled || freq->eht_enabled) && !is_24ghz)) {
 		enum nl80211_chan_width cw;
 
@@ -5673,8 +5634,6 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 	    nl80211_put_beacon_rate(msg, drv->capa.flags, drv->capa.flags2,
 				    params) ||
 	    nl80211_put_dtim_period(msg, params->dtim_period) ||
-	    nla_put_u32(msg, NL80211_ATTR_SHORT_BEACON_PERIOD,
-			params->short_beacon_int) ||
 	    nla_put(msg, NL80211_ATTR_SSID, params->ssid_len, params->ssid))
 		goto fail;
 
@@ -5683,18 +5642,6 @@ static int wpa_driver_nl80211_set_ap(void *priv,
 				      params->mld_ap ? params->mld_link_id :
 				      NL80211_DRV_LINK_ID_NA,
 				      params->freq->freq);
-
-	if (is_s1g_freq(params->freq->freq_khz)) {
-		if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ,
-				KHZ_TO_MHZ(params->freq->freq_khz)) ||
-			nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ_OFFSET,
-				    KHZ_TO_S1G_OFFSET(params->freq->freq_khz)))
-			goto fail;
-
-		cw = nl80211_s1g_ch_width_parse(params->freq);
-		if (cw && nla_put_u32(msg, NL80211_ATTR_CHANNEL_WIDTH, cw))
-			goto fail;
-	}
 
 	if (params->mld_ap) {
 		wpa_printf(MSG_DEBUG, "nl80211: link_id=%u",
@@ -6080,9 +6027,9 @@ static int nl80211_set_channel(struct i802_bss *bss,
 	int ret;
 
 	wpa_printf(MSG_DEBUG,
-		   "nl80211: Set freq %d %s(ht_enabled=%d, vht_enabled=%d, he_enabled=%d, eht_enabled=%d, s1g_enabled=%d, bandwidth=%d MHz, cf1=%d MHz, cf2=%d MHz)",
-		   freq->freq_khz ? freq->freq_khz : freq->freq, KHZ_PRINT_FREQ_UNITS(freq->freq_khz), freq->ht_enabled, freq->vht_enabled,
-		   freq->he_enabled, freq->eht_enabled, freq->s1g_enabled, freq->bandwidth,
+		   "nl80211: Set freq %d (ht_enabled=%d, vht_enabled=%d, he_enabled=%d, eht_enabled=%d, bandwidth=%d MHz, cf1=%d MHz, cf2=%d MHz)",
+		   freq->freq, freq->ht_enabled, freq->vht_enabled,
+		   freq->he_enabled, freq->eht_enabled, freq->bandwidth,
 		   freq->center_freq1, freq->center_freq2);
 
 	msg = nl80211_bss_msg(bss, 0, set_chan ? NL80211_CMD_SET_CHANNEL :
@@ -7339,26 +7286,19 @@ static int nl80211_connect_common(struct wpa_driver_nl80211_data *drv,
 			return -1;
 	}
 
-	if (params->freq.freq_khz) {
+	if (params->freq.freq) {
 		if (!params->mld_params.mld_addr) {
-			wpa_printf(MSG_DEBUG, "  * freq=%d.%d",
-				   KHZ_TO_MHZ(params->freq.freq_khz),
-				   KHZ_TO_S1G_OFFSET(params->freq.freq_khz));
-			if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ,
-					KHZ_TO_MHZ(params->freq.freq_khz)))
-				return -1;
-			if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ_OFFSET,
-					KHZ_TO_S1G_OFFSET(params->freq.freq_khz)))
-				return -1;
-		}
-		drv->assoc_freq = KHZ_TO_MHZ(params->freq.freq_khz);
-	} else if (params->freq.freq) {
-		if (!params->mld_params.mld_addr) {
-			wpa_printf(MSG_DEBUG, "  * freq=%d", params->freq.freq);
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
+			wpa_printf(MSG_DEBUG, "  * mapped freq=%d",
+#else
+			wpa_printf(MSG_DEBUG, "  * freq=%d",
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
+				   params->freq.freq);
 			if (nla_put_u32(msg, NL80211_ATTR_WIPHY_FREQ,
 					params->freq.freq))
 				return -1;
 		}
+
 		drv->assoc_freq = params->freq.freq;
 	}
 
@@ -9784,6 +9724,7 @@ fail:
 
 static int wpa_driver_nl80211_send_action(struct i802_bss *bss,
 					  unsigned int freq,
+					  unsigned int freq_offset,
 					  unsigned int wait_time,
 					  const u8 *dst, const u8 *src,
 					  const u8 *bssid,
@@ -9949,7 +9890,7 @@ static int nl80211_put_any_link_id(struct nl_msg *msg,
 
 
 static int wpa_driver_nl80211_remain_on_channel(void *priv, unsigned int freq,
-						unsigned int duration)
+						unsigned int freq_offset, unsigned int duration)
 {
 	struct i802_bss *bss = priv;
 	struct wpa_driver_nl80211_data *drv = bss->drv;
@@ -9969,8 +9910,9 @@ static int wpa_driver_nl80211_remain_on_channel(void *priv, unsigned int freq,
 	ret = send_and_recv_resp(drv, msg, cookie_handler, &cookie);
 	if (ret == 0) {
 		wpa_printf(MSG_DEBUG, "nl80211: Remain-on-channel cookie "
-			   "0x%llx for freq=%u MHz duration=%u",
-			   (long long unsigned int) cookie, freq, duration);
+			   "0x%llx for freq=%u.%03u MHz duration=%u",
+			   (unsigned long long) cookie, freq,
+			   freq_offset, duration);
 		drv->remain_on_chan_cookie = cookie;
 		drv->pending_remain_on_chan = 1;
 		return 0;
@@ -10879,9 +10821,6 @@ static void add_survey(struct nlattr **sinfo, u32 ifidx,
 
 	survey->ifidx = ifidx;
 	survey->freq = nla_get_u32(sinfo[NL80211_SURVEY_INFO_FREQUENCY]);
-	if (sinfo[NL80211_SURVEY_INFO_FREQUENCY_OFFSET])
-		survey->freq_khz = MHZ_TO_KHZ(survey->freq) +
-			nla_get_u32(sinfo[NL80211_SURVEY_INFO_FREQUENCY_OFFSET]);
 	survey->filled = 0;
 
 	if (sinfo[NL80211_SURVEY_INFO_NOISE]) {
@@ -10914,9 +10853,8 @@ static void add_survey(struct nlattr **sinfo, u32 ifidx,
 		survey->filled |= SURVEY_HAS_CHAN_TIME_TX;
 	}
 
-	wpa_printf(MSG_DEBUG, "nl80211: Freq survey dump event (freq=%d %s noise=%d channel_time=%ld busy_time=%ld tx_time=%ld rx_time=%ld filled=%04x)",
-		   survey->freq_khz ? survey->freq_khz : survey->freq,
-		   KHZ_PRINT_FREQ_UNITS(survey->freq_khz),
+	wpa_printf(MSG_DEBUG, "nl80211: Freq survey dump event (freq=%d MHz noise=%d channel_time=%ld busy_time=%ld tx_time=%ld rx_time=%ld filled=%04x)",
+		   survey->freq,
 		   survey->nf,
 		   (unsigned long int) survey->channel_time,
 		   (unsigned long int) survey->channel_time_busy,
@@ -11599,7 +11537,7 @@ static bool nl80211_is_drv_shared(void *priv, int link_id)
 
 static int driver_nl80211_send_mlme(void *priv, const u8 *data,
 				    size_t data_len, int noack,
-				    unsigned int freq,
+				    unsigned int freq, unsigned int freq_offset,
 				    const u16 *csa_offs, size_t csa_offs_len,
 				    int no_encrypt, unsigned int wait,
 				    int link_id)
@@ -11639,6 +11577,7 @@ static int driver_nl80211_read_sta_data(void *priv,
 
 
 static int driver_nl80211_send_action(void *priv, unsigned int freq,
+				      unsigned int freq_offset,
 				      unsigned int wait_time,
 				      const u8 *dst, const u8 *src,
 				      const u8 *bssid,
@@ -11646,7 +11585,8 @@ static int driver_nl80211_send_action(void *priv, unsigned int freq,
 				      int no_cck, int link_id)
 {
 	struct i802_bss *bss = priv;
-	return wpa_driver_nl80211_send_action(bss, freq, wait_time, dst, src,
+	return wpa_driver_nl80211_send_action(bss, freq, freq_offset,
+					      wait_time, dst, src,
 					      bssid, data, data_len, no_cck,
 					      link_id);
 }
@@ -15469,6 +15409,60 @@ static int nl80211_set_s1g_op_class(void *priv, u8 opclass, u8 prim_opclass)
 	return ret;
 }
 
+static int nl80211_set_s1g_prim_chan_params(void *priv, u8 pri_bw_mhz, u8 pri_1mhz_chan_idx)
+{
+	struct i802_bss *bss = priv;
+	struct wpa_driver_nl80211_data *drv = bss->drv;
+	struct morse_cmd_req_set_s1g_prim_chan_params req;
+	struct morse_cmd_resp_set_s1g_prim_chan_params *resp;
+	struct wpabuf *reply;
+	s32 status;
+	int ret;
+
+	if (!drv)
+		return -ENODEV;
+
+	os_memset(&req, 0, sizeof(req));
+	req.hdr.message_id = host_to_le16(MORSE_CMD_ID_SET_S1G_PRIM_CHAN_PARAMS);
+	req.hdr.len = host_to_le16((u16)(sizeof(req) - sizeof(req.hdr)));
+	req.hdr.flags = host_to_le16(MORSE_CMD_TYPE_REQ);
+
+	req.bw_mhz = pri_bw_mhz;
+	req.chan_idx = pri_1mhz_chan_idx;
+
+	reply = wpabuf_alloc(sizeof(*resp));
+	if (!reply) {
+		wpa_printf(MSG_ERROR, "Failed to allocate wpa buffer");
+		return -ENOMEM;
+	}
+
+	ret = morse_send_message_with_resp(drv, &req, sizeof(req), reply);
+	if (ret) {
+		wpa_printf(MSG_ERROR,
+			   "nl80211: Morse set_s1g_prim_chan_params command failed: ret=%d",
+			   ret);
+		goto out;
+	}
+
+	if (wpabuf_len(reply) < sizeof(*resp)) {
+		ret = -EINVAL;
+		goto out;
+	}
+
+	resp = (void *) wpabuf_head(reply);
+	status = le_to_host32(resp->status);
+	if (status) {
+		wpa_printf(MSG_DEBUG,
+			   "nl80211: Morse set_s1g_prim_chan_params rejected: status=%d",
+			   status);
+		ret = (status < 0) ? status : -EOPNOTSUPP;
+	}
+
+out:
+	wpabuf_free(reply);
+	return ret;
+}
+
 static int nl80211_set_s1g_channel(void *priv, int oper_freq,
 					     int oper_chwidth, u8 prim_chwidth,
 					     u8 prim_1mhz_ch_idx)
@@ -15536,8 +15530,6 @@ static int nl80211_set_s1g_channel(void *priv, int oper_freq,
 	wpa_printf(MSG_DEBUG, "  * Operating BW=%u MHz", resp->op_chan_bw_mhz);
 	wpa_printf(MSG_DEBUG, "  * Primary BW=%u MHz", resp->pri_chan_bw_mhz);
 	wpa_printf(MSG_DEBUG, "  * Primary Channel Index=%u", resp->pri_1mhz_chan_idx);
-
-	return ret;
 
 out:
 	wpabuf_free(reply);
@@ -16268,6 +16260,7 @@ const struct wpa_driver_ops wpa_driver_nl80211_ops = {
 #endif
 #ifdef CONFIG_DRIVER_NL80211_MORSE
 	.set_s1g_op_class = nl80211_set_s1g_op_class,
+	.set_s1g_prim_chan_params = nl80211_set_s1g_prim_chan_params,
 	.set_s1g_channel = nl80211_set_s1g_channel,
 	.set_ecsa_parameters = nl80211_set_ecsa_parameters,
 #ifdef CONFIG_MORSE_KEEP_ALIVE_OFFLOAD

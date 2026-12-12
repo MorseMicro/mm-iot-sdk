@@ -61,12 +61,7 @@ static err_t iperf_udp_client_send_packet(struct iperf_client_state_udp *session
 {
     struct iperf_udp_header *udp_hdr;
     struct iperf_settings *settings;
-    uint32_t hdrs_len = sizeof(*udp_hdr) + sizeof(*settings);
-
-    if (session->args.version == IPERF_VERSION_2_0_9)
-    {
-        hdrs_len = (hdrs_len - sizeof(uint32_t));
-    }
+    uint32_t hdrs_len = iperf_udp_header_len(session->args.version) + sizeof(*settings);
 
     struct pbuf *hdrs_pbuf = pbuf_alloc(PBUF_TRANSPORT, hdrs_len, PBUF_POOL);
     if (hdrs_pbuf == NULL)
@@ -101,7 +96,9 @@ static err_t iperf_udp_client_send_packet(struct iperf_client_state_udp *session
     udp_hdr->tv_usec = htonl((now % 1000) * 1000);
     udp_hdr->tv_sec = htonl(now / 1000);
 
-    settings = (struct iperf_settings *)(udp_hdr + 1);
+    /* The client settings are located at the end of the header block. */
+    uint32_t settings_offset = hdrs_len - sizeof(*settings);
+    settings = (struct iperf_settings *)((uint8_t *)udp_hdr + settings_offset);
     memset(settings, 0, sizeof(*settings));
 
     uint32_t payload_len = 0;
@@ -135,28 +132,63 @@ static err_t iperf_udp_client_send_packet(struct iperf_client_state_udp *session
     return ERR_OK;
 }
 
-static void iperf_udp_client_report(struct iperf_client_state_udp *session,
+/**
+ * Get the length of the header that precedes the report in a server report datagram.
+ *
+ * @param p The server report datagram.
+ *
+ * @returns the length of the header in bytes.
+ */
+static uint16_t iperf_udp_client_report_header_len(const struct pbuf *p)
+{
+    /* A server sends its report with the header layout of its own iperf version, whatever the
+     * version of the client. The report is expected to start with the HEADER_VERSION1 flag. */
+    uint16_t hdr_len_2_0_9 = iperf_udp_header_len(IPERF_VERSION_2_0_9);
+    uint32_t flags = 0;
+    if (pbuf_copy_partial(p, &flags, sizeof(flags), hdr_len_2_0_9) == sizeof(flags) &&
+        flags == htonl(IPERF_HEADER_VERSION1))
+    {
+        return hdr_len_2_0_9;
+    }
+    return iperf_udp_header_len(IPERF_VERSION_2_0_13);
+}
+
+/**
+ * Take the figures from the server report received by a client session.
+ *
+ * @param session           The client session, with its received server report.
+ * @param final_duration_ms Receives the duration reported by the server.
+ *
+ * @returns @c true if the report was used, or @c false if it was not a valid report.
+ */
+static bool iperf_udp_client_report(struct iperf_client_state_udp *session,
                                     uint32_t *final_duration_ms)
 {
-    struct iperf_udp_header hdr;
+    struct iperf_udp_header hdr = { 0 };
     struct iperf_udp_server_report report;
+    uint16_t hdr_len = iperf_udp_header_len(session->args.version);
 
-    uint16_t copy_len = pbuf_copy_partial(session->report, &hdr, sizeof(hdr), 0);
-    if (copy_len != sizeof(hdr))
+    uint16_t copy_len = pbuf_copy_partial(session->report, &hdr, hdr_len, 0);
+    if (copy_len != hdr_len)
     {
         LWIP_DEBUGF(LWIP_DBG_LEVEL_WARNING, ("iperf UDP received report too short\n"));
-        return;
+        return false;
     }
 
-    copy_len = pbuf_copy_partial(session->report, &report, sizeof(report), sizeof(hdr));
+    copy_len = pbuf_copy_partial(session->report, &report, sizeof(report), hdr_len);
     if (copy_len != sizeof(report))
     {
         LWIP_DEBUGF(LWIP_DBG_LEVEL_WARNING, ("iperf UDP received report too short\n"));
-        return;
+        return false;
     }
 
-    iperf_parse_udp_server_report(&session->base, &hdr, &report, session->args.version);
+    if (!iperf_parse_udp_server_report(&session->base, &hdr, &report, session->args.version))
+    {
+        LWIP_DEBUGF(LWIP_DBG_LEVEL_WARNING, ("iperf UDP received invalid report\n"));
+        return false;
+    }
     *final_duration_ms = session->base.report.duration_ms;
+    return true;
 }
 
 static void iperf_udp_client_task(void *arg)
@@ -180,6 +212,7 @@ static void iperf_udp_client_task(void *arg)
     uint32_t tx_amount = 0;
     bool final = false;
     unsigned failure_cnt = 0;
+    uint32_t stall_deadline_ms = mmosal_get_time_ms() + IPERF_UDP_CLIENT_MAX_STALL_MS;
 
     /* if no input for bandwidth limit, set bw_limit flag to false */
     bool bw_limit = true;
@@ -235,6 +268,20 @@ static void iperf_udp_client_task(void *arg)
                 remaining_amount -= tx_amount;
                 block_remaining_tx_amount -= tx_amount;
                 failure_cnt = 0;
+                stall_deadline_ms = mmosal_get_time_ms() + IPERF_UDP_CLIENT_MAX_STALL_MS;
+            }
+            else if (err == ERR_MEM)
+            {
+                if (!mmosal_time_has_passed(stall_deadline_ms))
+                {
+                    /* Out of buffers is flow control: wait for the queue to drain. */
+                    mmosal_task_sleep(IPERF_UDP_CLIENT_RETRY_WAIT_TIME_MS);
+                }
+                else
+                {
+                    /* The transmit queue has not drained for too long, so give up. */
+                    failure_cnt = IPERF_UDP_CLIENT_MAX_CONSEC_FAILURES;
+                }
             }
             else
             {
@@ -272,13 +319,14 @@ static void iperf_udp_client_task(void *arg)
     }
 
     uint32_t final_duration_ms = 0;
+    bool report_valid = false;
     if (session->report != NULL)
     {
-        iperf_udp_client_report(session, &final_duration_ms);
+        report_valid = iperf_udp_client_report(session, &final_duration_ms);
         pbuf_free(session->report);
         session->report = NULL;
     }
-    else
+    if (!report_valid)
     {
         final_duration_ms = mmosal_get_time_ms() - session->base.time_started_ms;
         if (!ip_addr_ismulticast(&(session->server_addr)))
@@ -336,6 +384,12 @@ static void iperf_udp_client_recv(void *arg,
     if (session->report != NULL)
     {
         /* Report already received; we can drop this one. */
+        goto cleanup;
+    }
+
+    if (iperf_udp_client_report_header_len(p) != iperf_udp_header_len(session->args.version))
+    {
+        LWIP_DEBUGF(LWIP_DBG_LEVEL_WARNING, ("UDP client rx report for another iperf version\n"));
         goto cleanup;
     }
 
@@ -436,12 +490,19 @@ mmiperf_handle_t mmiperf_start_udp_client(const struct mmiperf_client_args *args
         goto exit;
     }
 
-    /* We use a counter across a range of local ports so we don't use the same port for subsequent
-     * iterations. */
-    static atomic_uint session_counter = 0;
-    (void)atomic_fetch_add(&session_counter, 1);
-    s->local_port = IPERF_UDP_CLIENT_LOCAL_PORT_RANGE_BASE +
-                    (session_counter & (IPERF_UDP_CLIENT_LOCAL_PORT_RANGE_SIZE - 1));
+    if (s->args.local_port != 0)
+    {
+        s->local_port = s->args.local_port;
+    }
+    else
+    {
+        /* We use a counter across a range of local ports so we don't use the same port for
+         * subsequent iterations. */
+        static atomic_uint session_counter = 0;
+        (void)atomic_fetch_add(&session_counter, 1);
+        s->local_port = IPERF_UDP_CLIENT_LOCAL_PORT_RANGE_BASE +
+                        (session_counter & (IPERF_UDP_CLIENT_LOCAL_PORT_RANGE_SIZE - 1));
+    }
     s->report_semb = mmosal_semb_create("iperf_udp");
 
     s->base.report.report_type = MMIPERF_INTERRIM_REPORT;

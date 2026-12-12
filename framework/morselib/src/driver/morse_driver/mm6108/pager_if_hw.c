@@ -22,17 +22,12 @@
 
 #define MORSE_PAGER_NUM_BLOCKS      (1ul << MORSE_PAGER_BITS_BLOCK_LEN)
 
-struct morse_pager_cache
-{
-    uint32_t bitmap[MORSE_PAGER_NUM_BLOCKS];
-};
-
 struct morse_pager_hw_aux_data
 {
     uint32_t put_addr;
     uint32_t pop_addr;
 
-    struct morse_pager_cache cache;
+    uint32_t cache_bitmap[MORSE_PAGER_NUM_BLOCKS];
 };
 
 static struct morse_pager_hw_aux_data morse_pager_hw_aux_data[MAX_PAGERS];
@@ -61,7 +56,7 @@ static int morse_pager_hw_get_index_from_page(struct morse_pager *pager,
                                               struct morse_page *page,
                                               uint8_t *index)
 {
-    struct morse_pager_pkt_memory *pkt_memory = &pager->driverd->chip_if->pkt_memory;
+    struct morse_pager_pkt_memory *pkt_memory = &pager->driverd->chip_if.pkt_memory;
 
     if (page->addr < pkt_memory->base_addr ||
         page->addr > pkt_memory->base_addr + pkt_memory->page_len * pkt_memory->num)
@@ -79,7 +74,7 @@ static int morse_pager_hw_get_page_from_index(struct morse_pager *pager,
                                               uint8_t index,
                                               struct morse_page *page)
 {
-    struct morse_pager_pkt_memory *pkt_memory = &pager->driverd->chip_if->pkt_memory;
+    struct morse_pager_pkt_memory *pkt_memory = &pager->driverd->chip_if.pkt_memory;
 
     if (index >= pkt_memory->num)
     {
@@ -97,10 +92,9 @@ static int morse_pager_hw_get_page_from_index(struct morse_pager *pager,
 
 static void morse_pager_hw_cache_pages(struct morse_pager *pager, struct morse_page *page)
 {
-    struct morse_pager_hw_aux_data *aux_data = pager->aux_data;
     uint32_t block = page->addr >> MORSE_PAGER_BITS_BITMAP_LEN;
 
-    aux_data->cache.bitmap[block] = page->addr & ~BIT(MORSE_PAGER_BITS_BITMAP_LEN);
+    pager->aux_data->cache_bitmap[block] = page->addr & ~BIT(MORSE_PAGER_BITS_BITMAP_LEN);
 }
 
 static int morse_pager_hw_get_page_from_cache(struct morse_pager *pager, struct morse_page *page)
@@ -109,19 +103,19 @@ static int morse_pager_hw_get_page_from_cache(struct morse_pager *pager, struct 
     size_t block;
     int index;
 
-    for (block = 0; block < ARRAY_SIZE(aux_data->cache.bitmap); ++block)
+    for (block = 0; block < ARRAY_SIZE(aux_data->cache_bitmap); ++block)
     {
-        if (aux_data->cache.bitmap[block])
+        if (aux_data->cache_bitmap[block])
         {
             break;
         }
     }
 
-    if (block >= ARRAY_SIZE(aux_data->cache.bitmap))
+    if (block >= ARRAY_SIZE(aux_data->cache_bitmap))
     {
         return -ENOENT;
     }
-    index = ffs(aux_data->cache.bitmap[block]);
+    index = ffs(aux_data->cache_bitmap[block]);
     MMLOG_VRB("CACHE idx %d\n", index);
     if (!index)
     {
@@ -130,7 +124,7 @@ static int morse_pager_hw_get_page_from_cache(struct morse_pager *pager, struct 
 
     index -= 1;
 
-    aux_data->cache.bitmap[block] &= ~BIT(index);
+    aux_data->cache_bitmap[block] &= ~BIT(index);
 
     return morse_pager_hw_get_page_from_index(pager,
                                               (block * MORSE_PAGER_BITS_BITMAP_LEN) + index,
@@ -166,8 +160,7 @@ int morse_pager_hw_pop(struct morse_pager *pager, struct morse_page *page)
 {
     int ret;
 
-    if (!(pager->flags & MORSE_PAGER_FLAGS_FREE) ||
-        !pager->parent->driverd->chip_if->pkt_memory.num)
+    if (!(pager->flags & MORSE_PAGER_FLAGS_FREE))
     {
         return _morse_pager_hw_pop(pager, page);
     }
@@ -213,8 +206,7 @@ int morse_pager_hw_put(struct morse_pager *pager, struct morse_page *page)
     uint8_t index;
     uint32_t block;
 
-    if (!(pager->flags & MORSE_PAGER_FLAGS_FREE) ||
-        !pager->parent->driverd->chip_if->pkt_memory.num)
+    if (!(pager->flags & MORSE_PAGER_FLAGS_FREE))
     {
         return _morse_pager_hw_put(pager, page);
     }
@@ -226,7 +218,7 @@ int morse_pager_hw_put(struct morse_pager *pager, struct morse_page *page)
     }
 
     block = index / MORSE_PAGER_BITS_BITMAP_LEN;
-    aux_data->cache.bitmap[block] |= BIT(index - (block * MORSE_PAGER_BITS_BITMAP_LEN));
+    aux_data->cache_bitmap[block] |= BIT(index - (block * MORSE_PAGER_BITS_BITMAP_LEN));
 
     return 0;
 }
@@ -239,28 +231,27 @@ static void _morse_pager_hw_notify_pager(const struct morse_pager *pager)
 
     page.size_bytes = 0;
 
-    for (block = 0; block < ARRAY_SIZE(aux_data->cache.bitmap); ++block)
+    for (block = 0; block < ARRAY_SIZE(aux_data->cache_bitmap); ++block)
     {
-        if (!aux_data->cache.bitmap[block])
+        if (!aux_data->cache_bitmap[block])
         {
             continue;
         }
 
-        page.addr = (block << MORSE_PAGER_BITS_BITMAP_LEN) | aux_data->cache.bitmap[block];
+        page.addr = (block << MORSE_PAGER_BITS_BITMAP_LEN) | aux_data->cache_bitmap[block];
 
         int ret = _morse_pager_hw_put((const struct morse_pager *)pager, &page);
         if (ret != 0)
         {
             MMLOG_WRN("Pager put failed with retcode %d\n", ret);
         }
-        aux_data->cache.bitmap[block] = 0;
+        aux_data->cache_bitmap[block] = 0;
     }
 }
 
 int morse_pager_hw_notify_pager(const struct morse_pager *pager)
 {
-    if ((pager->flags & (MORSE_PAGER_FLAGS_DIR_TO_HOST | MORSE_PAGER_FLAGS_FREE)) &&
-        pager->parent->driverd->chip_if->pkt_memory.num)
+    if (pager->flags & (MORSE_PAGER_FLAGS_DIR_TO_HOST | MORSE_PAGER_FLAGS_FREE))
     {
         _morse_pager_hw_notify_pager(pager);
     }
@@ -349,8 +340,6 @@ static void morse_pager_hw_finish(struct morse_pager *pager)
     pager->aux_data = NULL;
 }
 
-struct morse_chip_if_state chip_if_state;
-
 int morse_pager_hw_pagesets_init(struct driver_data *driverd)
 {
     int ret = 0;
@@ -372,16 +361,13 @@ int morse_pager_hw_pagesets_init(struct driver_data *driverd)
         goto exit;
     }
 
-    memset(&chip_if_state, 0, sizeof(struct morse_chip_if_state));
-    driverd->chip_if = &chip_if_state;
+    memset(driverd->chip_if.pagers, 0, sizeof(driverd->chip_if.pagers));
 
-    memset(driverd->chip_if->pagers, 0, sizeof(driverd->chip_if->pagers));
-
-    driverd->chip_if->pager_count = tbl_ptr.count;
+    driverd->chip_if.pager_count = tbl_ptr.count;
     MMLOG_INF("morse pagers detected %lu\n", tbl_ptr.count);
     MMOSAL_ASSERT(tbl_ptr.count <= MAX_PAGERS);
 
-    for (pager = driverd->chip_if->pagers, i = 0; i < tbl_ptr.count; pager++, i++)
+    for (pager = driverd->chip_if.pagers, i = 0; i < tbl_ptr.count; pager++, i++)
     {
         const uint32_t addr = tbl_ptr.addr + i * sizeof(struct morse_pager_hw_entry);
 
@@ -416,7 +402,7 @@ int morse_pager_hw_pagesets_init(struct driver_data *driverd)
         }
     }
 
-    for (pager = driverd->chip_if->pagers, i = 0; i < tbl_ptr.count; pager++, i++)
+    for (pager = driverd->chip_if.pagers, i = 0; i < tbl_ptr.count; pager++, i++)
     {
         if ((pager->flags & MORSE_PAGER_FLAGS_DIR_TO_HOST) &&
             (pager->flags & MORSE_PAGER_FLAGS_POPULATED))
@@ -451,43 +437,32 @@ int morse_pager_hw_pagesets_init(struct driver_data *driverd)
         goto err_exit;
     }
 
-    memset(driverd->chip_if->pagesets, 0, sizeof(driverd->chip_if->pagesets));
-    driverd->chip_if->pageset_count = 2;
-    MMOSAL_ASSERT(driverd->chip_if->pageset_count <= MAX_PAGESETS);
-
-    ret = morse_pageset_init(
-        driverd,
-        &driverd->chip_if->pagesets[0],
-        (MORSE_CHIP_IF_FLAGS_DIR_TO_CHIP | MORSE_CHIP_IF_FLAGS_COMMAND | MORSE_CHIP_IF_FLAGS_DATA),
-        tx_data,
-        tx_return);
+    ret = morse_pageset_init(driverd, &driverd->chip_if.to_chip_pageset, tx_data, tx_return);
 
     if (ret)
     {
         goto err_exit;
     }
 
-    ret = morse_pageset_init(
-        driverd,
-        &driverd->chip_if->pagesets[1],
-        (MORSE_CHIP_IF_FLAGS_DIR_TO_HOST | MORSE_CHIP_IF_FLAGS_COMMAND | MORSE_CHIP_IF_FLAGS_DATA),
-        rx_data,
-        rx_return);
+    ret = morse_pageset_init(driverd, &driverd->chip_if.from_chip_pageset, rx_data, rx_return);
 
     if (ret)
     {
-        morse_pageset_finish(&driverd->chip_if->pagesets[0]);
+        morse_pageset_finish(&driverd->chip_if.to_chip_pageset);
         goto err_exit;
     }
 
-    driverd->chip_if->to_chip_pageset = &driverd->chip_if->pagesets[0];
-    driverd->chip_if->from_chip_pageset = &driverd->chip_if->pagesets[1];
-    memset(driverd->chip_if->bypass.tx_status.to_process,
-           0,
-           sizeof(driverd->chip_if->bypass.tx_status.to_process));
-    memset(driverd->chip_if->bypass.cmd_resp.to_process,
-           0,
-           sizeof(driverd->chip_if->bypass.cmd_resp.to_process));
+    struct morse_chip_if_state *chip_if = &driverd->chip_if;
+    morse_skbq_init(driverd, &chip_if->cmd_q);
+    morse_skbq_init(driverd, &chip_if->beacon_q);
+    morse_skbq_init(driverd, &chip_if->mgmt_q);
+    for (size_t ii = 0; ii < ARRAY_SIZE(chip_if->data_tx_qs); ii++)
+    {
+        morse_skbq_init(driverd, &chip_if->data_tx_qs[ii]);
+    }
+
+    memset(chip_if->bypass.tx_status.to_process, 0, sizeof(chip_if->bypass.tx_status.to_process));
+    memset(chip_if->bypass.cmd_resp.to_process, 0, sizeof(chip_if->bypass.cmd_resp.to_process));
 
     morse_trns_release(driverd);
 
@@ -500,12 +475,11 @@ int morse_pager_hw_pagesets_init(struct driver_data *driverd)
     return ret;
 
 err_exit:
-    for (pager = driverd->chip_if->pagers, j = 0; j < i; pager++, j++)
+    for (pager = driverd->chip_if.pagers, j = 0; j < i; pager++, j++)
     {
         morse_pager_finish(pager);
         morse_pager_hw_finish(pager);
     }
-    driverd->chip_if = NULL;
 
 exit:
     morse_trns_release(driverd);
@@ -516,25 +490,20 @@ void morse_pager_hw_pagesets_finish(struct driver_data *driverd)
 {
     int count;
     struct morse_pager *pager;
-    struct morse_pageset *pageset;
 
-    for (pageset = driverd->chip_if->pagesets, count = 0; count < driverd->chip_if->pageset_count;
-         pageset++, count++)
-    {
-        morse_pageset_finish(pageset);
-    }
+    morse_pageset_finish(&driverd->chip_if.from_chip_pageset);
+    morse_pageset_finish(&driverd->chip_if.to_chip_pageset);
+
+    morse_chip_if_finish(&driverd->chip_if);
 
     morse_pager_tx_status_irq_enable(driverd, false);
     morse_pager_cmd_resp_irq_enable(driverd, false);
-    for (pager = driverd->chip_if->pagers, count = 0; count < driverd->chip_if->pager_count;
+    for (pager = driverd->chip_if.pagers, count = 0; count < driverd->chip_if.pager_count;
          pager++, count++)
     {
         morse_pager_irq_enable(pager, false);
         morse_pager_finish(pager);
         morse_pager_hw_finish(pager);
     }
-    driverd->chip_if->pager_count = 0;
-    driverd->chip_if->from_chip_pageset = NULL;
-    driverd->chip_if->to_chip_pageset = NULL;
-    driverd->chip_if = NULL;
+    driverd->chip_if.pager_count = 0;
 }

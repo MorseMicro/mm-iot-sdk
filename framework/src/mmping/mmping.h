@@ -55,7 +55,7 @@ extern "C"
 #define MMPING_MAX_COUNT (0xffff)
 /** Maximum number of times to retransmit a ping request before giving up and moving on. */
 #define MMPING_MAX_RETRIES (2)
-/** Rate at which to retry unacknowledged ping requests when the RTT is not known.`` */
+/** Rate at which to retry unacknowledged ping requests when the RTT is not known. */
 #define MMPING_INITIAL_RETRY_INTERVAL_MS (1000)
 
 /** Maximum length of an IP address string including null-terminator. */

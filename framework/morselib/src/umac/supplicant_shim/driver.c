@@ -296,7 +296,7 @@ static void mmwpas_scan_rx_handler(struct umac_data *umacd, const struct umac_sc
 
         if (ie_depth < min_depth || ie_depth > max_depth)
         {
-            MMLOG_DBG("Scan result depth (%u) not in range [%lu..%lu]\n",
+            MMLOG_WRN("Scan result depth (%u) not in range [%lu..%lu]\n",
                       ie_depth,
                       min_depth,
                       max_depth);
@@ -771,7 +771,7 @@ static int mmwpas_authenticate(void *priv, struct wpa_driver_auth_params *params
     return -1;
 }
 
-int mmwpas_associate(void *priv, struct wpa_driver_associate_params *params)
+static int mmwpas_associate(void *priv, struct wpa_driver_associate_params *params)
 {
     struct umac_data *umacd = (struct umac_data *)priv;
     const struct mmwlan_sta_args *sta_args = umac_connection_get_sta_args(umacd);
@@ -816,7 +816,10 @@ int mmwpas_associate(void *priv, struct wpa_driver_associate_params *params)
 }
 
 #if (defined(MM810XB2_HOSTAP_ROM_COMPAT_ENABLED) && MM810XB2_HOSTAP_ROM_COMPAT_ENABLED)
-struct hostapd_hw_modes *mmwpas_get_hw_feature_data(void *priv, u16 *num_modes, u16 *flags, u8 *dfs)
+static struct hostapd_hw_modes *mmwpas_get_hw_feature_data(void *priv,
+                                                           u16 *num_modes,
+                                                           u16 *flags,
+                                                           u8 *dfs)
 {
     MM_UNUSED(priv);
     MM_UNUSED(num_modes);
@@ -826,7 +829,10 @@ struct hostapd_hw_modes *mmwpas_get_hw_feature_data(void *priv, u16 *num_modes, 
 }
 
 #else
-struct hostapd_hw_modes *mmwpas_get_hw_feature_data(void *priv, u16 *num_modes, u16 *flags, u8 *dfs)
+static struct hostapd_hw_modes *mmwpas_get_hw_feature_data(void *priv,
+                                                           u16 *num_modes,
+                                                           u16 *flags,
+                                                           u8 *dfs)
 {
     MM_UNUSED(flags);
     MM_UNUSED(dfs);
@@ -915,13 +921,13 @@ failure:
 
 #endif
 
-int mmwpas_get_bssid(void *priv, u8 *bssid)
+static int mmwpas_get_bssid(void *priv, u8 *bssid)
 {
     struct umac_data *umacd = (struct umac_data *)priv;
     return (umac_connection_get_bssid(umacd, bssid) == MMWLAN_SUCCESS ? 0 : -1);
 }
 
-int mmwpas_set_supp_port(void *priv, int authorized)
+static int mmwpas_set_supp_port(void *priv, int authorized)
 {
     struct umac_data *umacd = (struct umac_data *)priv;
 
@@ -932,7 +938,7 @@ int mmwpas_set_supp_port(void *priv, int authorized)
     return 0;
 }
 
-int mmwpas_deauthenticate(void *priv, const u8 *addr, u16 reason_code)
+static int mmwpas_deauthenticate(void *priv, const u8 *addr, u16 reason_code)
 {
     struct umac_data *umacd = (struct umac_data *)priv;
 
@@ -959,14 +965,14 @@ int mmwpas_deauthenticate(void *priv, const u8 *addr, u16 reason_code)
     return -1;
 }
 
-int mmwpas_get_ssid(void *priv, u8 *ssid)
+static int mmwpas_get_ssid(void *priv, u8 *ssid)
 {
     struct umac_data *umacd = (struct umac_data *)priv;
 
     return umac_connection_get_ssid(umacd, ssid);
 }
 
-int mmwpas_set_key(void *priv, struct wpa_driver_set_key_params *params)
+static int mmwpas_set_key(void *priv, struct wpa_driver_set_key_params *params)
 {
     enum mmwlan_status status = MMWLAN_ERROR;
     struct umac_data *umacd = (struct umac_data *)priv;
@@ -1191,7 +1197,7 @@ exit:
     return (status == MMWLAN_SUCCESS) ? 0 : -1;
 }
 
-int mmwpas_cancel_remain_on_channel(void *priv)
+static int mmwpas_cancel_remain_on_channel(void *priv)
 {
     struct umac_data *umacd = (struct umac_data *)priv;
     struct umac_supp_shim_data *data = umac_data_get_supp_shim(umacd);

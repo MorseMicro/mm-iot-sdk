@@ -295,7 +295,6 @@ void rate_update_index(struct mmrc_table *tb, struct mmrc_rate *rate)
 	u16 streams = 1;
 #endif
 	u16 guard = BIT_COUNT(tb->caps.guard);
-	u16 rows = rows_from_sta_caps(&tb->caps);
 
 	index = bit_index(tb->caps.guard, rate->guard) +
 		bit_index(tb->caps.bandwidth, rate->bw) * guard +
@@ -304,7 +303,7 @@ void rate_update_index(struct mmrc_table *tb, struct mmrc_rate *rate)
 #endif
 		bit_index(tb->caps.rates, rate->rate) * bw * streams * guard;
 
-	if (index >= rows) {
+	if (index >= tb->row_count) {
 		MMRC_OSAL_ASSERT(0);
 		index = 0;
 	}
@@ -377,7 +376,14 @@ struct mmrc_rate get_rate_row(struct mmrc_table *tb, u16 index)
 	return rate;
 }
 
-u16 rows_from_sta_caps(struct mmrc_sta_capabilities *caps)
+/**
+ * Calculate the amount of rows occupied by a stations capabilities
+ *
+ * @param caps A pointer to the desired station capabilities
+ * @returns u16 the total number of rows to accommodate all
+ *                   capabilities options
+ */
+static u16 rows_from_sta_caps(struct mmrc_sta_capabilities *caps)
 {
 	u16 rows = 0;
 	u8 n_rates = BIT_COUNT(caps->rates);
@@ -675,7 +681,7 @@ bool validate_rate(struct mmrc_table *tb, struct mmrc_rate *rate)
 static u16 find_baseline_index(struct mmrc_table *tb)
 {
 	u32 i, theoretical_tp, min_theoretical_tp;
-	u16 row_count = rows_from_sta_caps(&tb->caps);
+	u16 row_count = tb->row_count;
 	u16 min_theoretical_tp_index = 0;
 	struct mmrc_rate rate;
 
@@ -750,7 +756,7 @@ static void generate_lookaround_candidates(struct mmrc_table *tb, u32 best_tp)
 	struct mmrc_rate rate;
 	u32 rate_tp;
 	u16 i;
-	u16 row_count = rows_from_sta_caps(&tb->caps);
+	u16 row_count = tb->row_count;
 
 	tb->num_lookaround_candidates = 0;
 
@@ -800,7 +806,7 @@ static void generate_table_priority(struct mmrc_table *tb, u32 new_stats)
 	u32 last_nonzero_prob = 0;
 	struct mmrc_rate tmp;
 	u32 tmp_tp;
-	u16 row_count = rows_from_sta_caps(&tb->caps);
+	u16 row_count = tb->row_count;
 
 	/* Use fixed rate if set */
 	if (tb->fixed_rate.rate != MMRC_MCS_UNUSED) {
@@ -1222,7 +1228,7 @@ void mmrc_update(struct mmrc_table *tb)
 	u32 throughput;
 	bool process_this_rate;
 	u32 evidence_sent;
-	u16 row_count = rows_from_sta_caps(&tb->caps);
+	u16 row_count = tb->row_count;
 
 	tb->cycle_cnt++;
 
@@ -1464,6 +1470,7 @@ void mmrc_sta_init(struct mmrc_table *tb, struct mmrc_sta_capabilities *caps, s8
 
 	/* This zeros the mmrc_table memory required for the given capabilities */
 	memset(tb, 0, mmrc_memory_required_for_caps(caps));
+	tb->row_count = row_count;
 	memcpy(&tb->caps, caps, sizeof(tb->caps));
 
 	for (i = 0; i < row_count; i++) {

@@ -1,7 +1,7 @@
 var searchData=
 [
   ['ta_0',['ta',['../structmmwlan__rx__metadata.html#ac64656a203a83a86b6d59c38fc635590',1,'mmwlan_rx_metadata']]],
-  ['tail_1',['tail',['../structmmpkt__list.html#a37b50fb1f0f13b7cef8999518b0c6c61',1,'mmpkt_list::tail()'],['../structmmbuf__list.html#aa5739e13b0304a4332f7e665a6886ea7',1,'mmbuf_list::tail()']]],
+  ['tail_1',['tail',['../structmmpkt__list.html#a37b50fb1f0f13b7cef8999518b0c6c61',1,'mmpkt_list::tail'],['../structmmbuf__list.html#aa5739e13b0304a4332f7e665a6886ea7',1,'mmbuf_list::tail']]],
   ['target_5fbw_2',['target_bw',['../structmmiperf__client__args.html#acb868e8b77d18d5e29b83be85f002b92',1,'mmiperf_client_args']]],
   ['test_5fstep_5fbenchmark_5fcpu_5fmem_5fstack_5fperf_3',['test_step_benchmark_cpu_mem_stack_perf',['../porting__assistant_8c.html#a659e79d59c47b50885f225c4f29431d8',1,'porting_assistant.c']]],
   ['test_5fstep_5fbulk_5fwrite_5fread_4',['test_step_bulk_write_read',['../porting__assistant_8c.html#a75e008674a87e3eb2fb3d227d982ffb0',1,'porting_assistant.c']]],
@@ -20,16 +20,16 @@ var searchData=
   ['test_5fstep_5fread_5fchip_5fid_17',['test_step_read_chip_id',['../porting__assistant_8c.html#a0f64a18752e6bbe2bd95aa9b3d5a3f1a',1,'porting_assistant.c']]],
   ['test_5fstep_5fverify_5fbusy_5fpin_18',['test_step_verify_busy_pin',['../porting__assistant_8c.html#a3acb34d8e879ccc4a3bbde3bbc5c6eb4',1,'porting_assistant.c']]],
   ['test_5fsteps_19',['test_steps',['../porting__assistant_8c.html#ade4a2de3bfac2a9bd304269c9ade4427',1,'porting_assistant.c']]],
-  ['tid_20',['tid',['../structmmwlan__rx__metadata.html#a1f7a68e1861c661e23fd79e7a4440428',1,'mmwlan_rx_metadata::tid()'],['../structmmwlan__tx__metadata.html#ad48abf0465bccb7088e0bbf5aad17059',1,'mmwlan_tx_metadata::tid()']]],
-  ['timeout_21',['timeout',['../structmmagic__core__wlan__connect__cmd__args.html#a786c5e40487d5706009f1bf876b4a903',1,'mmagic_core_wlan_connect_cmd_args::timeout()'],['../structmmagic__core__wlan__scan__cmd__args.html#a755445c39f80ea89db14bb26a06104a1',1,'mmagic_core_wlan_scan_cmd_args::timeout()'],['../structmmagic__core__socket__recv__cmd__args.html#a839a1a16004931b659f7b190376cfdf0',1,'mmagic_core_socket_recv_cmd_args::timeout()'],['../structmmagic__core__socket__read__poll__cmd__args.html#a799dde56207cea61276c62154f74e27a',1,'mmagic_core_socket_read_poll_cmd_args::timeout()'],['../structmmagic__core__socket__write__poll__cmd__args.html#a899667e7de1c51a9abea88c846882162',1,'mmagic_core_socket_write_poll_cmd_args::timeout()']]],
+  ['tid_20',['tid',['../structmmwlan__rx__metadata.html#a1f7a68e1861c661e23fd79e7a4440428',1,'mmwlan_rx_metadata::tid'],['../structmmwlan__tx__metadata.html#ad48abf0465bccb7088e0bbf5aad17059',1,'mmwlan_tx_metadata::tid']]],
+  ['timeout_21',['timeout',['../structmmagic__core__wlan__connect__cmd__args.html#a786c5e40487d5706009f1bf876b4a903',1,'mmagic_core_wlan_connect_cmd_args::timeout'],['../structmmagic__core__wlan__scan__cmd__args.html#a755445c39f80ea89db14bb26a06104a1',1,'mmagic_core_wlan_scan_cmd_args::timeout'],['../structmmagic__core__socket__recv__cmd__args.html#a839a1a16004931b659f7b190376cfdf0',1,'mmagic_core_socket_recv_cmd_args::timeout'],['../structmmagic__core__socket__read__poll__cmd__args.html#a799dde56207cea61276c62154f74e27a',1,'mmagic_core_socket_read_poll_cmd_args::timeout'],['../structmmagic__core__socket__write__poll__cmd__args.html#a899667e7de1c51a9abea88c846882162',1,'mmagic_core_socket_write_poll_cmd_args::timeout']]],
   ['timeouts_5ffired_22',['timeouts_fired',['../structmmwlan__stats__umac__data.html#a2666ef421f82bf9eefed2f37f80675c6',1,'mmwlan_stats_umac_data']]],
   ['timestamp_23',['timestamp',['../structmmagic__core__ntp__get__time__rsp__args.html#a99ff360dd5aefb2fbcea81188b307e9c',1,'mmagic_core_ntp_get_time_rsp_args']]],
-  ['topic_24',['topic',['../structmmagic__core__mqtt__publish__cmd__args.html#a2f3f91eb739992df84baeba39d6867a3',1,'mmagic_core_mqtt_publish_cmd_args::topic()'],['../structmmagic__core__mqtt__subscribe__cmd__args.html#a86bca433c2db333e12b849f2e951387a',1,'mmagic_core_mqtt_subscribe_cmd_args::topic()'],['../structmmagic__mqtt__message__received__event__args.html#a1403623c24fc77e3aaa639cdb33af301',1,'mmagic_mqtt_message_received_event_args::topic()']]],
+  ['topic_24',['topic',['../structmmagic__core__mqtt__publish__cmd__args.html#a2f3f91eb739992df84baeba39d6867a3',1,'mmagic_core_mqtt_publish_cmd_args::topic'],['../structmmagic__core__mqtt__subscribe__cmd__args.html#a86bca433c2db333e12b849f2e951387a',1,'mmagic_core_mqtt_subscribe_cmd_args::topic'],['../structmmagic__mqtt__message__received__event__args.html#a1403623c24fc77e3aaa639cdb33af301',1,'mmagic_mqtt_message_received_event_args::topic']]],
   ['total_5fcount_25',['total_count',['../structstruct__ping__status.html#a7030c49b084df5406252798a9f14cd00',1,'struct_ping_status']]],
   ['total_5fsent_26',['total_sent',['../structmmwlan__rc__stats.html#afe41f6a37f48c429c8471b3836059d8f',1,'mmwlan_rc_stats']]],
   ['total_5fsuccess_27',['total_success',['../structmmwlan__rc__stats.html#a33a6559c144fdf2bb57e807a1a0e4c3c',1,'mmwlan_rc_stats']]],
-  ['transfer_5flength_28',['transfer_length',['../structmmhal__wlan__sdio__cmd53__read__args.html#a98da8b9ad220157bbf8279f9546533e1',1,'mmhal_wlan_sdio_cmd53_read_args::transfer_length()'],['../structmmhal__wlan__sdio__cmd53__write__args.html#a4f3547cc978db8d65254b438b683d4c8',1,'mmhal_wlan_sdio_cmd53_write_args::transfer_length()']]],
-  ['tsf_29',['tsf',['../structmmwlan__scan__result.html#a3a00bcabdd4c256ea4339c3a84b06951',1,'mmwlan_scan_result::tsf()'],['../structstruct__scan__result.html#adc1ecf4836bd3d0912e89bcbdbf67755',1,'struct_scan_result::tsf()']]],
+  ['transfer_5flength_28',['transfer_length',['../structmmhal__wlan__sdio__cmd53__write__args.html#a4f3547cc978db8d65254b438b683d4c8',1,'mmhal_wlan_sdio_cmd53_write_args::transfer_length'],['../structmmhal__wlan__sdio__cmd53__read__args.html#a98da8b9ad220157bbf8279f9546533e1',1,'mmhal_wlan_sdio_cmd53_read_args::transfer_length']]],
+  ['tsf_29',['tsf',['../structmmwlan__scan__result.html#a3a00bcabdd4c256ea4339c3a84b06951',1,'mmwlan_scan_result::tsf'],['../structstruct__scan__result.html#adc1ecf4836bd3d0912e89bcbdbf67755',1,'struct_scan_result::tsf']]],
   ['twt_5fmin_5fwake_5fduration_5fus_30',['twt_min_wake_duration_us',['../structmmwlan__twt__config__args.html#a7545c83f890b1a1799d8fe1380121866',1,'mmwlan_twt_config_args']]],
   ['twt_5fmode_31',['twt_mode',['../structmmwlan__twt__config__args.html#ac6ce8879edc0aa83697ace5785d355dd',1,'mmwlan_twt_config_args']]],
   ['twt_5fsetup_5fcommand_32',['twt_setup_command',['../structmmwlan__twt__config__args.html#a57f60f6eea57e4c9132e0581f06eba52',1,'mmwlan_twt_config_args']]],
@@ -42,5 +42,5 @@ var searchData=
   ['tx_5fflow_5fcontrol_5fcb_39',['tx_flow_control_cb',['../structmmhal__wlan__pktmem__init__args.html#a0fad02ebf4e2120c9fe04f0c226990a4',1,'mmhal_wlan_pktmem_init_args']]],
   ['tx_5fframes_40',['tx_frames',['../structmmiperf__report.html#ae6f8f0fdc17c77d8e8e4987343512081',1,'mmiperf_report']]],
   ['txop_5fmax_5fus_41',['txop_max_us',['../structmmwlan__qos__queue__params.html#a8ccffd8fbab6955b1af8bfa9f05731d1',1,'mmwlan_qos_queue_params']]],
-  ['type_42',['type',['../structmbin__tlv__hdr.html#acdf5a55bc4057b67582e3e45f0bab180',1,'mbin_tlv_hdr::type()'],['../structtlv__header.html#a81357708c9dc76d0fa3af73fcf8ace1b',1,'tlv_header::type()']]]
+  ['type_42',['type',['../structtlv__header.html#a81357708c9dc76d0fa3af73fcf8ace1b',1,'tlv_header::type'],['../structmbin__tlv__hdr.html#acdf5a55bc4057b67582e3e45f0bab180',1,'mbin_tlv_hdr::type']]]
 ];

@@ -245,23 +245,47 @@ static Emmet__StatusCode convert_mmwlan_status_to_emmet_status_code(enum mmwlan_
 
 static void handle_set_mcs_override(struct emmet_raw_rsp *raw_rsp, Emmet__SetMcsOverrideCmd *cmd)
 {
-    enum mmwlan_status result = MMWLAN_INVALID_ARGUMENT;
-    if ((cmd->mcs >= MMWLAN_MCS_NONE) && (cmd->mcs <= MMWLAN_MCS_MAX))
+    enum mmwlan_bw bw;
+
+    switch (cmd->bandwidth)
     {
-        result = mmwlan_ate_override_rate_control((enum mmwlan_mcs)cmd->mcs,
-                                                  MMWLAN_BW_NONE,
-                                                  MMWLAN_GI_NONE);
+        case 0:
+            bw = MMWLAN_BW_NONE;
+            break;
+
+        case MMWLAN_BW_1MHZ:
+        case MMWLAN_BW_2MHZ:
+        case MMWLAN_BW_4MHZ:
+        case MMWLAN_BW_8MHZ:
+            bw = (enum mmwlan_bw)cmd->bandwidth;
+            break;
+
+        default:
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                                 "Selected bandwidth not supported");
+            return;
     }
 
-    if (result == MMWLAN_SUCCESS)
+    if ((cmd->mcs < MMWLAN_MCS_NONE) || (cmd->mcs > MMWLAN_MCS_MAX))
     {
-        emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__SUCCESS, NULL);
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Selected MCS out of range");
         return;
     }
 
-    emmet_pack_basic_rsp(raw_rsp,
-                         EMMET__STATUS_CODE__INVALID_ARGUMENT,
-                         "Selected MCS out of range");
+    enum mmwlan_status status =
+        mmwlan_ate_override_rate_control((enum mmwlan_mcs)cmd->mcs, bw, MMWLAN_GI_NONE);
+    if (status != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             convert_mmwlan_status_to_emmet_status_code(status),
+                             "mmwlan_ate_override_rate_control() failed");
+        return;
+    }
+
+    emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__SUCCESS, NULL);
 }
 
 static void handle_set_rts_threshold(struct emmet_raw_rsp *raw_rsp, Emmet__SetRtsThresholdCmd *cmd)
@@ -2043,6 +2067,18 @@ static bool prepare_ap_args(struct emmet_raw_rsp *raw_rsp,
         args->s1g_chan_num = cmd->s1g_chan_num;
     }
 
+    if (cmd->op_bw_mhz > UINT8_MAX)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "op_bw_mhz exceeds UINT8_MAX");
+        return false;
+    }
+    if (cmd->op_bw_mhz != 0)
+    {
+        args->op_bw_mhz = cmd->op_bw_mhz;
+    }
+
     if (cmd->beacon_interval_tus > UINT16_MAX)
     {
         emmet_pack_basic_rsp(raw_rsp,
@@ -2102,6 +2138,8 @@ static bool prepare_ap_args(struct emmet_raw_rsp *raw_rsp,
     {
         args->max_stas = cmd->max_stas;
     }
+
+    args->client_isolation = cmd->client_isolation;
 
     return true;
 }

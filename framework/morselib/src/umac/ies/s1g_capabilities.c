@@ -1,15 +1,17 @@
 /*
- * Copyright 2022 Morse Micro
+ * Copyright 2022-2026 Morse Micro
  * SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-MorseMicroCommercial
  */
 
 #include "s1g_capabilities.h"
 #include "common/common.h"
 #include "dot11/dot11.h"
+#include "umac/ap/umac_ap.h"
 #include "umac/config/umac_config.h"
 #include "umac/connection/umac_connection.h"
 #include "umac/rc/umac_rc.h"
 #include "umac/interface/umac_interface.h"
+#include "umac/twt/umac_twt.h"
 
 void ie_s1g_capabilities_build(struct umac_data *umacd, struct consbuf *buf)
 {
@@ -158,7 +160,8 @@ void ie_s1g_capabilities_build(struct umac_data *umacd, struct consbuf *buf)
         ie->supported_s1g_mcs_nss_set[2] |= ((s1g_mcs_map << 1) & 0xFE);
         ie->supported_s1g_mcs_nss_set[3] |= ((s1g_mcs_map >> 7) & 0x01);
 
-        if (MORSE_CAP_SUPPORTED(umac_interface_get_capabilities(umacd), TWT_REQUESTER))
+        if (MORSE_CAP_SUPPORTED(umac_interface_get_capabilities(umacd), TWT_REQUESTER) &&
+            (umac_twt_get_config(umacd)->twt_mode == MMWLAN_TWT_REQUESTER))
         {
             DOT11_S1G_CAP_INFO_8_SET_TWT_REQUESTER_SUPPORT(ie->s1g_capabilities_information[8],
                                                            true);
@@ -264,6 +267,12 @@ void ie_s1g_capabilities_build_ap(struct umac_data *umacd, struct consbuf *buf)
                 DOT11_MASK_S1G_CAP7_1MHZ_CTRL_RSP_PREAMBLE_SUPPORT;
         }
 
+#if !(defined(MMWLAN_AP_DISABLED) && MMWLAN_AP_DISABLED)
+        const struct mmwlan_ap_args *ap_args = umac_ap_get_args(umacd);
+        MMOSAL_ASSERT(ap_args != NULL);
+        DOT11_S1G_CAP_INFO_8_SET_COLOR(ie->s1g_capabilities_information[8], ap_args->bss_color);
+#endif
+
         uint8_t s1g_mcs_map = 0xFF;
         if (MORSE_CAP_SUPPORTED(umac_interface_get_capabilities(umacd), MCS8) &&
             MORSE_CAP_SUPPORTED(umac_interface_get_capabilities(umacd), MCS9))
@@ -280,12 +289,6 @@ void ie_s1g_capabilities_build_ap(struct umac_data *umacd, struct consbuf *buf)
         ie->supported_s1g_mcs_nss_set[0] |= (s1g_mcs_map & 0xFF);
         ie->supported_s1g_mcs_nss_set[2] |= ((s1g_mcs_map << 1) & 0xFE);
         ie->supported_s1g_mcs_nss_set[3] |= ((s1g_mcs_map >> 7) & 0x01);
-
-        if (MORSE_CAP_SUPPORTED(umac_interface_get_capabilities(umacd), TWT_REQUESTER))
-        {
-            DOT11_S1G_CAP_INFO_8_SET_TWT_REQUESTER_SUPPORT(ie->s1g_capabilities_information[8],
-                                                           true);
-        }
 
     }
 }

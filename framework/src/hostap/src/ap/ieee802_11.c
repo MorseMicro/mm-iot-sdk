@@ -6337,6 +6337,28 @@ static void handle_assoc(struct hostapd_data *hapd,
 		left = res;
 	}
 #endif /* CONFIG_FILS */
+#ifdef CONFIG_IEEE80211AH
+	if (morse_s1g_op_class_requires_morse_vendor_ie(hapd->iconf->s1g_op_class)) {
+		const u8 *morse_vendor_ie;
+
+		morse_vendor_ie = get_vendor_ie(pos, left,
+						 MORSE_VENDOR_IE_CAPS_OPS_VENDOR_TYPE);
+
+		wpa_printf(MSG_DEBUG,
+			   "Morse vendor IE check: country=%.2s freq=%d op_class=%u vendor_ie=%s",
+			   hapd->iconf->op_country, hapd->iface->freq,
+			   hapd->iconf->s1g_op_class, morse_vendor_ie ? "present" : "missing");
+
+		if (!morse_vendor_ie) {
+			hostapd_logger(hapd, mgmt->sa, HOSTAPD_MODULE_IEEE80211,
+				       HOSTAPD_LEVEL_WARNING,
+				       "Reject association without Morse vendor IE for proprietary S1G operating class %u",
+				       hapd->iconf->s1g_op_class);
+			resp = WLAN_STATUS_ASSOC_DENIED_UNSPEC;
+			goto fail;
+		}
+	}
+#endif /* CONFIG_IEEE80211AH */
 
 	/* followed by SSID and Supported rates; and HT capabilities if 802.11n
 	 * is used */

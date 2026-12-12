@@ -37,6 +37,8 @@ def _main():
                         help="OpenOCD TCL port to use")
     parser.add_argument("mcs_rate",
                         help="selects mcs mode(0~9) or type (auto) for auto rate control")
+    parser.add_argument("-b", "--bandwidth", type=int, default=0, choices=[0, 1, 2, 4, 8],
+                        help="TX bandwidth override in MHz (0 for no override)")
 
     args = parser.parse_args()
 
@@ -45,12 +47,14 @@ def _main():
     dutif = DutIf(debug_host=args.debug_host, gdb_port=args.gdb_port, tcl_port=args.tcl_port)
 
     if args.mcs_rate == "auto":
-        dutif.exec("wlan/set_mcs_override", mcs=-1)
+        dutif.exec("wlan/set_mcs_override", mcs=-1, bandwidth=args.bandwidth)
         print("MCS set to auto")
     else:
         mcs = int(args.mcs_rate)
-        dutif.exec("wlan/set_mcs_override", mcs=mcs)
+        dutif.exec("wlan/set_mcs_override", mcs=mcs, bandwidth=args.bandwidth)
         print(f"MCS set to {mcs}")
+    if args.bandwidth:
+        print(f"Bandwidth set to {args.bandwidth} MHz")
 
 
 if __name__ == "__main__":

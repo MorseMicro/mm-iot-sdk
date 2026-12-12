@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2014 Simon Goldschmidt
- * Copyright 2021-2024 Morse Micro
+ * Copyright 2021-2026 Morse Micro
  * All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
@@ -72,6 +72,11 @@
 #define IPERF_UDP_CLIENT_MAX_CONSEC_FAILURES (60)
 #endif
 
+/** Time without a successful transmit, while out of buffers, before the UDP client gives up. */
+#ifndef IPERF_UDP_CLIENT_MAX_STALL_MS
+#define IPERF_UDP_CLIENT_MAX_STALL_MS (60000)
+#endif
+
 /** The wait time in milliseconds between retries before giving up. */
 #ifndef IPERF_UDP_CLIENT_RETRY_WAIT_TIME_MS
 #define IPERF_UDP_CLIENT_RETRY_WAIT_TIME_MS (1000)
@@ -109,6 +114,15 @@ struct iperf_udp_header
     uint32_t tv_usec;
     uint32_t id_hi; /* Note: not present in Iperf 2.0.9 */
 };
+
+/**
+ * Get the length of the UDP datagram header for an iperf version.
+ *
+ * @param version The iperf version.
+ *
+ * @returns the length of the header in bytes.
+ */
+uint16_t iperf_udp_header_len(enum iperf_version version);
 
 struct iperf_udp_server_report
 {

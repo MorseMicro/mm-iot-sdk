@@ -142,7 +142,7 @@ static void morse_ps_evaluate(struct driver_data *driverd)
     MMOSAL_DEV_ASSERT(mmosal_mutex_is_held_by_active_task(driverd->ps.lock));
     MMOSAL_DEV_ASSERT(mmosal_task_get_active() == driverd->driver_task.task);
 
-    const bool skbs_pending = driverd->cfg->ops->skbq_get_tx_buffered_count(driverd);
+    const bool skbs_pending = skbq_get_tx_buffered_count(driverd);
     if (!skbs_pending && driverd->stale_status.enabled)
     {
         mmosal_timer_stop(driverd->stale_status.timer);
@@ -166,7 +166,7 @@ static void morse_ps_evaluate(struct driver_data *driverd)
             driverd->ps.wakers |
             (driverd->driver_task.pending_evts << 4) |
             (blocking_evt_is_pending ? 0x00010000 : 0) |
-            ((driverd->cfg->ops->skbq_get_tx_buffered_count(driverd) > 0) ? 0x00020000 : 0) |
+            ((skbq_get_tx_buffered_count(driverd) > 0) ? 0x00020000 : 0) |
             (!mmosal_time_has_passed(driverd->ps.bus_ps_timeout) ? 0x00040000 : 0);
         PS_TRACE_EVT("eval wake %x", wake_reason);
 #endif

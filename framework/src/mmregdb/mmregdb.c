@@ -181,6 +181,11 @@ const struct mmwlan_s1g_channel s1g_channels_EU[] = {
     {  865500000,   280,  1000, 66,  6,  5,  1,  16, false, 0, 0, 0 },
     {  866500000,   280,  1000, 66,  6,  7,  1,  16, false, 0, 0, 0 },
     {  867500000,   280,  1000, 66,  6,  9,  1,  16, false, 0, 0, 0 },
+#if defined(MMREGDB_NONCOMPLIANT_EU_2MHZ) && MMREGDB_NONCOMPLIANT_EU_2MHZ
+    /* 2 MHz channels are not compliant with EN304 220. */
+    {  864000000,   280,  1000, 67,  7,  2,  2,  16, false, 0, 0, 0 },
+    {  866000000,   280,  1000, 67,  7,  6,  2,  16, false, 0, 0, 0 },
+#endif
 };
 
 /** Channel list structure for User assigned EU. */
@@ -239,6 +244,9 @@ const struct mmwlan_s1g_channel s1g_channels_JP[] = {
     {  926500000,  1000,  1000, 64, 10,  8,  2,  16, true, 2000, 2000, 100000 },
     {  924500000,  1000,  1000, 65, 11, 36,  4,  16, true, 2000, 2000, 100000 },
     {  925500000,  1000,  1000, 65, 12, 38,  4,  16, true, 2000, 2000, 100000 },
+    {  847000000, 10000, 10000, 195, 195, 94,  1,  26, false, 0, 0, 100000 },
+    {  848000000, 10000, 10000, 195, 195, 96,  1,  26, false, 0, 0, 100000 },
+    {  847500000, 10000, 10000, 196, 196, 95,  2,  26, false, 0, 0, 100000 },
 };
 
 /** Channel list structure for Japan. */
@@ -251,22 +259,12 @@ const struct mmwlan_s1g_channel_list s1g_channel_list_JP = {
 /** List of valid S1G channels for South Korea. */
 const struct mmwlan_s1g_channel s1g_channels_KR[] = {
     /* Ctr Freq (Hz), STA Duty Cycle (%/100), AP Duty Cycle (%/100), Global Op Class, S1G Op Class, S1G Chan #, Op BW, Max Tx EIRP (dBm), Omit Control Response, Min Packet Spacing Window (microsec), airtime_min (microsec), airtime_max (microsec) */
-    {  918000000, 10000, 10000, 74, 14,  1,  1,   4, false, 50000, 0, 4000000 },
-    {  919000000, 10000, 10000, 74, 14,  3,  1,   4, false, 50000, 0, 4000000 },
-    {  920000000, 10000, 10000, 74, 14,  5,  1,   4, false, 50000, 0, 4000000 },
-    {  921000000, 10000, 10000, 74, 14,  7,  1,   4, false, 50000, 0, 4000000 },
-    {  922000000, 10000, 10000, 74, 14,  9,  1,  10, false, 50000, 0, 4000000 },
-    {  923000000, 10000, 10000, 74, 14, 11,  1,  10, false, 50000, 0, 4000000 },
-    {  918500000, 10000, 10000, 75, 15,  2,  2,   4, false, 50000, 0, 4000000 },
-    {  920500000, 10000, 10000, 75, 15,  6,  2,   4, false, 50000, 0, 4000000 },
-    {  922500000, 10000, 10000, 75, 15, 10,  2,  10, false, 50000, 0, 4000000 },
-    {  921500000, 10000, 10000, 76, 16,  8,  4,   4, false, 50000, 0, 4000000 },
-    {  926500000, 10000, 10000, 74, 14, 18,  1,  17, false, 264, 0, 220000 }, /* Warning: regulatory requirements may not be met */
-    {  927500000, 10000, 10000, 74, 14, 20,  1,  17, false, 264, 0, 220000 }, /* Warning: regulatory requirements may not be met */
-    {  928500000, 10000, 10000, 74, 14, 22,  1,  17, false, 264, 0, 220000 }, /* Warning: regulatory requirements may not be met */
-    {  929500000, 10000, 10000, 74, 14, 24,  1,  17, false, 264, 0, 220000 }, /* Warning: regulatory requirements may not be met */
-    {  927000000, 10000, 10000, 75, 15, 19,  2,  20, false, 264, 0, 220000 }, /* Warning: regulatory requirements may not be met */
-    {  929000000, 10000, 10000, 75, 15, 23,  2,  20, false, 264, 0, 220000 }, /* Warning: regulatory requirements may not be met */
+    {  917500000, 10000, 10000, 74, 14,  1,  1,   6, false, 50000, 0, 4000000 },
+    {  918500000, 10000, 10000, 74, 14,  3,  1,  12, false, 50000, 0, 4000000 },
+    {  919500000, 10000, 10000, 74, 14,  5,  1,   6, false, 50000, 0, 4000000 },
+    {  920500000, 10000, 10000, 74, 14,  7,  1,   6, false, 50000, 0, 4000000 },
+    {  921500000, 10000, 10000, 74, 14,  9,  1,  12, false, 50000, 0, 4000000 },
+    {  922500000, 10000, 10000, 74, 14, 11,  1,  16, false, 50000, 0, 4000000 },
 };
 
 /** Channel list structure for South Korea. */

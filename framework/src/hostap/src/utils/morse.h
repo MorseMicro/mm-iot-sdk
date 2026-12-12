@@ -33,6 +33,10 @@ struct wpa_supplicant;
 #define MORSE_JP_HT20_NON_OVERLAP_CHAN_END 60
 #define MORSE_JP_S1G_NON_OVERLAP_CHAN 21
 
+/* JP850 transition channels */
+#define MORSE_JP850_1MHZ_OP_CLASS 195
+#define MORSE_JP850_2MHZ_OP_CLASS 196
+
 #define S1G_OP_CLASS_IE_LEN 3 /* eid + ie len + op class */
 extern unsigned int S1G_OP_CLASSES_LEN;
 
@@ -40,6 +44,10 @@ extern unsigned int S1G_OP_CLASSES_LEN;
 #define MBSSID_MAX_INTERFACES 2
 
 #define MORSE_OUI	0x0CBF74
+/* Morse caps/ops vendor IE to identify AP/STA is a Morse device */
+#define MORSE_VENDOR_IE_CAPS_OPS_OUI_TYPE 0
+#define MORSE_VENDOR_IE_CAPS_OPS_VENDOR_TYPE \
+	((MORSE_OUI << 8) | MORSE_VENDOR_IE_CAPS_OPS_OUI_TYPE)
 
 #define RAW_PRIORITY_GROUP_MAX  (7)
 #define RAW_GROUP_SIZE          (256)
@@ -198,6 +206,17 @@ int morse_ap_configure_channelization(char *country, u8 op_class);
  * Returns: 0 on success, else -1
  */
 int morse_sta_configure_channelization(struct wpa_supplicant *wpa_s, char *country);
+
+/**
+ * morse_s1g_op_class_requires_morse_vendor_ie - Check if a class needs the Morse vendor IE
+ *
+ * @op_class: S1G operating class
+ *
+ * The JP850 classes are proprietary, so only associate with a peer that identifies as Morse.
+ *
+ * Return: true if the operating class requires the Morse vendor IE
+ */
+bool morse_s1g_op_class_requires_morse_vendor_ie(u8 op_class);
 
 /* Defined in driver/driver/h */
 enum wnm_oper;

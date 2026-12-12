@@ -81,6 +81,7 @@ int morse_mac_event_recv(struct driver_data *driverd, struct mmpktview *view)
     struct morse_cmd_header *hdr;
     uint16_t event_id;
     uint16_t event_iid;
+    uint16_t vif_id;
     uint16_t event_len;
 
     MM_UNUSED(driverd);
@@ -93,7 +94,8 @@ int morse_mac_event_recv(struct driver_data *driverd, struct mmpktview *view)
 
     hdr = (struct morse_cmd_header *)mmpkt_get_data_start(view);
     event_id = le16toh(hdr->message_id);
-    event_iid = le16toh(hdr->vif_id);
+    event_iid = le16toh(hdr->host_id);
+    vif_id = le16toh(hdr->vif_id);
     event_len = le16toh(hdr->len);
 
     if (!(hdr->flags & MORSE_CMD_TYPE_EVT))
@@ -110,6 +112,10 @@ int morse_mac_event_recv(struct driver_data *driverd, struct mmpktview *view)
 
     switch (event_id)
     {
+        case MORSE_CMD_ID_EVT_STA_STATE:
+            MMLOG_VRB("Ignoring STA state event\n");
+            break;
+
         case MORSE_CMD_ID_EVT_BEACON_LOSS:
         {
             struct morse_cmd_evt_beacon_loss *bcn_loss_evt =
@@ -188,8 +194,30 @@ int morse_mac_event_recv(struct driver_data *driverd, struct mmpktview *view)
             break;
         }
 
+        case MORSE_CMD_ID_EVT_NDP_PROBE_REQUEST_RECEIVED:
+        {
+            struct morse_cmd_evt_ndp_probe_request_received *ndp_probe_req =
+                (struct morse_cmd_evt_ndp_probe_request_received *)mmpkt_remove_from_start(
+                    view,
+                    sizeof(*ndp_probe_req));
+            if (ndp_probe_req == NULL)
+            {
+                MMLOG_WRN("Received event too short (%lu)\n", mmpkt_get_data_length(view));
+                break;
+            }
+
+            MMLOG_DBG("NDP probe req evt (vif %u, bw %u MHz, pv1 %u)\n",
+                      vif_id,
+                      ndp_probe_req->rx_bw_mhz,
+                      ndp_probe_req->is_pv1);
+            mmdrv_host_ndp_probe_req_rx(vif_id,
+                                        ndp_probe_req->rx_bw_mhz,
+                                        ndp_probe_req->is_pv1 != 0);
+            break;
+        }
+
         default:
-            MMLOG_INF("Mac EVT 0x%04x LEN %u\n", event_id, event_len);
+            MMLOG_WRN("Unhandled Mac EVT 0x%04x LEN %u\n", event_id, event_len);
             break;
     }
 

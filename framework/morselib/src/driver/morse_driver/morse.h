@@ -116,7 +116,7 @@ struct driver_data
 
     int pageset_consec_failure_cnt;
 
-    struct morse_chip_if_state *chip_if;
+    struct morse_chip_if_state chip_if;
 
     struct morse_stale_tx_status stale_status;
 

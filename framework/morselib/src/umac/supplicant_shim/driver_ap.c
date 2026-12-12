@@ -11,6 +11,7 @@
 #include "common/consbuf.h"
 #include "common/mac_address.h"
 #include "dot11/dot11.h"
+#include "dot11/dot11_utils.h"
 #include "umac/data/umac_data.h"
 #include "umac/ap/umac_ap.h"
 #include "umac/config/umac_config.h"
@@ -66,10 +67,10 @@ static int mmwpas_get_capa_ap(void *priv, struct wpa_driver_capa *capa)
     return 0;
 }
 
-struct hostapd_hw_modes *mmwpas_get_hw_feature_data_ap(void *priv,
-                                                       u16 *num_modes,
-                                                       u16 *flags,
-                                                       u8 *dfs)
+static struct hostapd_hw_modes *mmwpas_get_hw_feature_data_ap(void *priv,
+                                                              u16 *num_modes,
+                                                              u16 *flags,
+                                                              u8 *dfs)
 {
     MM_UNUSED(flags);
     MM_UNUSED(dfs);
@@ -180,7 +181,7 @@ static int mmwpas_scan2_ap(void *priv, struct wpa_driver_scan_params *params)
     return 0;
 }
 
-struct wpa_scan_results *mmwpas_get_scan_results2_ap(void *priv)
+static struct wpa_scan_results *mmwpas_get_scan_results2_ap(void *priv)
 {
     MM_UNUSED(priv);
 
@@ -196,7 +197,7 @@ struct wpa_scan_results *mmwpas_get_scan_results2_ap(void *priv)
     return scan_results;
 }
 
-int mmwpas_associate_ap(void *priv, struct wpa_driver_associate_params *params)
+static int mmwpas_associate_ap(void *priv, struct wpa_driver_associate_params *params)
 {
     MM_UNUSED(priv);
     MM_UNUSED(params);
@@ -205,7 +206,7 @@ int mmwpas_associate_ap(void *priv, struct wpa_driver_associate_params *params)
     return 0;
 }
 
-int mmwpas_set_ap(void *priv, struct wpa_driver_ap_params *params)
+static int mmwpas_set_ap(void *priv, struct wpa_driver_ap_params *params)
 {
     struct umac_data *umacd = (struct umac_data *)priv;
     const uint8_t *bssid = mmwpas_get_mac_addr_ap(priv);
@@ -253,11 +254,11 @@ static enum morse_sta_state wpa_sta_flags_to_sta_state(uint32_t flags)
     return MORSE_STA_NONE;
 }
 
-int mmwpas_sta_set_flags(void *priv,
-                         const u8 *addr,
-                         unsigned int total_flags,
-                         unsigned int flags_or,
-                         unsigned int flags_and)
+static int mmwpas_sta_set_flags(void *priv,
+                                const u8 *addr,
+                                unsigned int total_flags,
+                                unsigned int flags_or,
+                                unsigned int flags_and)
 {
     MM_UNUSED(flags_and);
     MM_UNUSED(flags_or);
@@ -279,30 +280,14 @@ int mmwpas_sta_set_flags(void *priv,
     }
 }
 
-int mmwpas_get_bssid_ap(void *priv, u8 *bssid)
+static int mmwpas_get_bssid_ap(void *priv, u8 *bssid)
 {
     struct umac_data *umacd = (struct umac_data *)priv;
 
     return umac_ap_get_bssid(umacd, bssid);
 }
 
-int mmwpas_get_bssid_sta(void *priv, u8 *bssid)
-{
-    struct umac_data *umacd = (struct umac_data *)priv;
-
-    struct umac_sta_data *stad = umac_connection_get_stad(umacd);
-    if (stad != NULL)
-    {
-        umac_sta_data_get_bssid(stad, bssid);
-        return 0;
-    }
-    else
-    {
-        return -1;
-    }
-}
-
-int mmwpas_set_key_ap(void *priv, struct wpa_driver_set_key_params *params)
+static int mmwpas_set_key_ap(void *priv, struct wpa_driver_set_key_params *params)
 {
     struct umac_data *umacd = (struct umac_data *)priv;
     struct umac_sta_data *stad = NULL;
@@ -454,10 +439,25 @@ static int mmwpas_send_mlme(void *priv,
 
     struct mmpktview *tx_pktview = mmpkt_open(tx_pkt);
     mmpkt_append_data(tx_pktview, data, data_len);
+    const struct dot11_hdr *header = (const struct dot11_hdr *)mmpkt_get_data_start(tx_pktview);
+    const uint8_t *dest_addr = dot11_get_da(header);
+    struct umac_sta_data *stad = umac_ap_lookup_sta_by_addr(umacd, dest_addr);
     mmpkt_close(&tx_pktview);
-    umac_datapath_tx_mgmt_frame_ap(umacd, tx_pkt, NULL);
 
-    return 0;
+    struct mmdrv_tx_metadata *tx_metadata = mmdrv_get_tx_metadata(tx_pkt);
+    tx_metadata->enc = no_encrypt ? ENCRYPTION_DISABLED : ENCRYPTION_AUTO;
+
+    enum mmwlan_status status;
+    if (stad != NULL)
+    {
+        status = umac_datapath_tx_mgmt_frame(stad, tx_pkt);
+    }
+    else
+    {
+        status = umac_datapath_tx_mgmt_frame_ap(umacd, tx_pkt, NULL);
+    }
+
+    return status == MMWLAN_SUCCESS ? 0 : -1;
 }
 
 #pragma GCC diagnostic pop
@@ -647,12 +647,12 @@ static int mmwpas_hapd_send_eapol(void *priv,
     }
 }
 
-int mmwpas_get_seq_num(const char *ifname,
-                       void *priv,
-                       const uint8_t *addr,
-                       int idx,
-                       int link_id,
-                       uint8_t *seq)
+static int mmwpas_get_seq_num(const char *ifname,
+                              void *priv,
+                              const uint8_t *addr,
+                              int idx,
+                              int link_id,
+                              uint8_t *seq)
 {
     MM_UNUSED(ifname);
     MM_UNUSED(priv);

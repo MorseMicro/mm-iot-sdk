@@ -6892,6 +6892,501 @@ void   emmet__capi_traffic_agent_receive_stop_rsp__free_unpacked
   assert(message->base.descriptor == &emmet__capi_traffic_agent_receive_stop_rsp__descriptor);
   protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
 }
+void   emmet__capi_ap_reset_default_cmd__init
+                     (Emmet__CapiApResetDefaultCmd         *message)
+{
+  static const Emmet__CapiApResetDefaultCmd init_value = EMMET__CAPI_AP_RESET_DEFAULT_CMD__INIT;
+  *message = init_value;
+}
+size_t emmet__capi_ap_reset_default_cmd__get_packed_size
+                     (const Emmet__CapiApResetDefaultCmd *message)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_reset_default_cmd__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t emmet__capi_ap_reset_default_cmd__pack
+                     (const Emmet__CapiApResetDefaultCmd *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_reset_default_cmd__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t emmet__capi_ap_reset_default_cmd__pack_to_buffer
+                     (const Emmet__CapiApResetDefaultCmd *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_reset_default_cmd__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Emmet__CapiApResetDefaultCmd *
+       emmet__capi_ap_reset_default_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Emmet__CapiApResetDefaultCmd *)
+     protobuf_c_message_unpack (&emmet__capi_ap_reset_default_cmd__descriptor,
+                                allocator, len, data);
+}
+void   emmet__capi_ap_reset_default_cmd__free_unpacked
+                     (Emmet__CapiApResetDefaultCmd *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &emmet__capi_ap_reset_default_cmd__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
+void   emmet__capi_ap_set_wireless_cmd__init
+                     (Emmet__CapiApSetWirelessCmd         *message)
+{
+  static const Emmet__CapiApSetWirelessCmd init_value = EMMET__CAPI_AP_SET_WIRELESS_CMD__INIT;
+  *message = init_value;
+}
+size_t emmet__capi_ap_set_wireless_cmd__get_packed_size
+                     (const Emmet__CapiApSetWirelessCmd *message)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_wireless_cmd__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t emmet__capi_ap_set_wireless_cmd__pack
+                     (const Emmet__CapiApSetWirelessCmd *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_wireless_cmd__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t emmet__capi_ap_set_wireless_cmd__pack_to_buffer
+                     (const Emmet__CapiApSetWirelessCmd *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_wireless_cmd__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Emmet__CapiApSetWirelessCmd *
+       emmet__capi_ap_set_wireless_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Emmet__CapiApSetWirelessCmd *)
+     protobuf_c_message_unpack (&emmet__capi_ap_set_wireless_cmd__descriptor,
+                                allocator, len, data);
+}
+void   emmet__capi_ap_set_wireless_cmd__free_unpacked
+                     (Emmet__CapiApSetWirelessCmd *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &emmet__capi_ap_set_wireless_cmd__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
+void   emmet__capi_ap_set_security_cmd__init
+                     (Emmet__CapiApSetSecurityCmd         *message)
+{
+  static const Emmet__CapiApSetSecurityCmd init_value = EMMET__CAPI_AP_SET_SECURITY_CMD__INIT;
+  *message = init_value;
+}
+size_t emmet__capi_ap_set_security_cmd__get_packed_size
+                     (const Emmet__CapiApSetSecurityCmd *message)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_security_cmd__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t emmet__capi_ap_set_security_cmd__pack
+                     (const Emmet__CapiApSetSecurityCmd *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_security_cmd__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t emmet__capi_ap_set_security_cmd__pack_to_buffer
+                     (const Emmet__CapiApSetSecurityCmd *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_security_cmd__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Emmet__CapiApSetSecurityCmd *
+       emmet__capi_ap_set_security_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Emmet__CapiApSetSecurityCmd *)
+     protobuf_c_message_unpack (&emmet__capi_ap_set_security_cmd__descriptor,
+                                allocator, len, data);
+}
+void   emmet__capi_ap_set_security_cmd__free_unpacked
+                     (Emmet__CapiApSetSecurityCmd *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &emmet__capi_ap_set_security_cmd__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
+void   emmet__capi_ap_config_commit_cmd__init
+                     (Emmet__CapiApConfigCommitCmd         *message)
+{
+  static const Emmet__CapiApConfigCommitCmd init_value = EMMET__CAPI_AP_CONFIG_COMMIT_CMD__INIT;
+  *message = init_value;
+}
+size_t emmet__capi_ap_config_commit_cmd__get_packed_size
+                     (const Emmet__CapiApConfigCommitCmd *message)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_config_commit_cmd__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t emmet__capi_ap_config_commit_cmd__pack
+                     (const Emmet__CapiApConfigCommitCmd *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_config_commit_cmd__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t emmet__capi_ap_config_commit_cmd__pack_to_buffer
+                     (const Emmet__CapiApConfigCommitCmd *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_config_commit_cmd__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Emmet__CapiApConfigCommitCmd *
+       emmet__capi_ap_config_commit_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Emmet__CapiApConfigCommitCmd *)
+     protobuf_c_message_unpack (&emmet__capi_ap_config_commit_cmd__descriptor,
+                                allocator, len, data);
+}
+void   emmet__capi_ap_config_commit_cmd__free_unpacked
+                     (Emmet__CapiApConfigCommitCmd *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &emmet__capi_ap_config_commit_cmd__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
+void   emmet__capi_ap_get_mac_address_cmd__init
+                     (Emmet__CapiApGetMacAddressCmd         *message)
+{
+  static const Emmet__CapiApGetMacAddressCmd init_value = EMMET__CAPI_AP_GET_MAC_ADDRESS_CMD__INIT;
+  *message = init_value;
+}
+size_t emmet__capi_ap_get_mac_address_cmd__get_packed_size
+                     (const Emmet__CapiApGetMacAddressCmd *message)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_get_mac_address_cmd__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t emmet__capi_ap_get_mac_address_cmd__pack
+                     (const Emmet__CapiApGetMacAddressCmd *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_get_mac_address_cmd__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t emmet__capi_ap_get_mac_address_cmd__pack_to_buffer
+                     (const Emmet__CapiApGetMacAddressCmd *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_get_mac_address_cmd__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Emmet__CapiApGetMacAddressCmd *
+       emmet__capi_ap_get_mac_address_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Emmet__CapiApGetMacAddressCmd *)
+     protobuf_c_message_unpack (&emmet__capi_ap_get_mac_address_cmd__descriptor,
+                                allocator, len, data);
+}
+void   emmet__capi_ap_get_mac_address_cmd__free_unpacked
+                     (Emmet__CapiApGetMacAddressCmd *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &emmet__capi_ap_get_mac_address_cmd__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
+void   emmet__capi_ap_get_mac_address_rsp__init
+                     (Emmet__CapiApGetMacAddressRsp         *message)
+{
+  static const Emmet__CapiApGetMacAddressRsp init_value = EMMET__CAPI_AP_GET_MAC_ADDRESS_RSP__INIT;
+  *message = init_value;
+}
+size_t emmet__capi_ap_get_mac_address_rsp__get_packed_size
+                     (const Emmet__CapiApGetMacAddressRsp *message)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_get_mac_address_rsp__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t emmet__capi_ap_get_mac_address_rsp__pack
+                     (const Emmet__CapiApGetMacAddressRsp *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_get_mac_address_rsp__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t emmet__capi_ap_get_mac_address_rsp__pack_to_buffer
+                     (const Emmet__CapiApGetMacAddressRsp *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_get_mac_address_rsp__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Emmet__CapiApGetMacAddressRsp *
+       emmet__capi_ap_get_mac_address_rsp__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Emmet__CapiApGetMacAddressRsp *)
+     protobuf_c_message_unpack (&emmet__capi_ap_get_mac_address_rsp__descriptor,
+                                allocator, len, data);
+}
+void   emmet__capi_ap_get_mac_address_rsp__free_unpacked
+                     (Emmet__CapiApGetMacAddressRsp *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &emmet__capi_ap_get_mac_address_rsp__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
+void   emmet__capi_ap_set_rfeature_cmd__init
+                     (Emmet__CapiApSetRfeatureCmd         *message)
+{
+  static const Emmet__CapiApSetRfeatureCmd init_value = EMMET__CAPI_AP_SET_RFEATURE_CMD__INIT;
+  *message = init_value;
+}
+size_t emmet__capi_ap_set_rfeature_cmd__get_packed_size
+                     (const Emmet__CapiApSetRfeatureCmd *message)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_rfeature_cmd__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t emmet__capi_ap_set_rfeature_cmd__pack
+                     (const Emmet__CapiApSetRfeatureCmd *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_rfeature_cmd__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t emmet__capi_ap_set_rfeature_cmd__pack_to_buffer
+                     (const Emmet__CapiApSetRfeatureCmd *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_rfeature_cmd__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Emmet__CapiApSetRfeatureCmd *
+       emmet__capi_ap_set_rfeature_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Emmet__CapiApSetRfeatureCmd *)
+     protobuf_c_message_unpack (&emmet__capi_ap_set_rfeature_cmd__descriptor,
+                                allocator, len, data);
+}
+void   emmet__capi_ap_set_rfeature_cmd__free_unpacked
+                     (Emmet__CapiApSetRfeatureCmd *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &emmet__capi_ap_set_rfeature_cmd__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
+void   emmet__capi_ap_deauth_sta_cmd__init
+                     (Emmet__CapiApDeauthStaCmd         *message)
+{
+  static const Emmet__CapiApDeauthStaCmd init_value = EMMET__CAPI_AP_DEAUTH_STA_CMD__INIT;
+  *message = init_value;
+}
+size_t emmet__capi_ap_deauth_sta_cmd__get_packed_size
+                     (const Emmet__CapiApDeauthStaCmd *message)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_deauth_sta_cmd__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t emmet__capi_ap_deauth_sta_cmd__pack
+                     (const Emmet__CapiApDeauthStaCmd *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_deauth_sta_cmd__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t emmet__capi_ap_deauth_sta_cmd__pack_to_buffer
+                     (const Emmet__CapiApDeauthStaCmd *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_deauth_sta_cmd__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Emmet__CapiApDeauthStaCmd *
+       emmet__capi_ap_deauth_sta_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Emmet__CapiApDeauthStaCmd *)
+     protobuf_c_message_unpack (&emmet__capi_ap_deauth_sta_cmd__descriptor,
+                                allocator, len, data);
+}
+void   emmet__capi_ap_deauth_sta_cmd__free_unpacked
+                     (Emmet__CapiApDeauthStaCmd *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &emmet__capi_ap_deauth_sta_cmd__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
+void   emmet__capi_ap_send_addba_req_cmd__init
+                     (Emmet__CapiApSendAddbaReqCmd         *message)
+{
+  static const Emmet__CapiApSendAddbaReqCmd init_value = EMMET__CAPI_AP_SEND_ADDBA_REQ_CMD__INIT;
+  *message = init_value;
+}
+size_t emmet__capi_ap_send_addba_req_cmd__get_packed_size
+                     (const Emmet__CapiApSendAddbaReqCmd *message)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_send_addba_req_cmd__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t emmet__capi_ap_send_addba_req_cmd__pack
+                     (const Emmet__CapiApSendAddbaReqCmd *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_send_addba_req_cmd__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t emmet__capi_ap_send_addba_req_cmd__pack_to_buffer
+                     (const Emmet__CapiApSendAddbaReqCmd *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_send_addba_req_cmd__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Emmet__CapiApSendAddbaReqCmd *
+       emmet__capi_ap_send_addba_req_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Emmet__CapiApSendAddbaReqCmd *)
+     protobuf_c_message_unpack (&emmet__capi_ap_send_addba_req_cmd__descriptor,
+                                allocator, len, data);
+}
+void   emmet__capi_ap_send_addba_req_cmd__free_unpacked
+                     (Emmet__CapiApSendAddbaReqCmd *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &emmet__capi_ap_send_addba_req_cmd__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
+void   emmet__capi_ap_set_radius_cmd__init
+                     (Emmet__CapiApSetRadiusCmd         *message)
+{
+  static const Emmet__CapiApSetRadiusCmd init_value = EMMET__CAPI_AP_SET_RADIUS_CMD__INIT;
+  *message = init_value;
+}
+size_t emmet__capi_ap_set_radius_cmd__get_packed_size
+                     (const Emmet__CapiApSetRadiusCmd *message)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_radius_cmd__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t emmet__capi_ap_set_radius_cmd__pack
+                     (const Emmet__CapiApSetRadiusCmd *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_radius_cmd__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t emmet__capi_ap_set_radius_cmd__pack_to_buffer
+                     (const Emmet__CapiApSetRadiusCmd *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_radius_cmd__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Emmet__CapiApSetRadiusCmd *
+       emmet__capi_ap_set_radius_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Emmet__CapiApSetRadiusCmd *)
+     protobuf_c_message_unpack (&emmet__capi_ap_set_radius_cmd__descriptor,
+                                allocator, len, data);
+}
+void   emmet__capi_ap_set_radius_cmd__free_unpacked
+                     (Emmet__CapiApSetRadiusCmd *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &emmet__capi_ap_set_radius_cmd__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
+void   emmet__capi_ap_set_pmf_cmd__init
+                     (Emmet__CapiApSetPmfCmd         *message)
+{
+  static const Emmet__CapiApSetPmfCmd init_value = EMMET__CAPI_AP_SET_PMF_CMD__INIT;
+  *message = init_value;
+}
+size_t emmet__capi_ap_set_pmf_cmd__get_packed_size
+                     (const Emmet__CapiApSetPmfCmd *message)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_pmf_cmd__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t emmet__capi_ap_set_pmf_cmd__pack
+                     (const Emmet__CapiApSetPmfCmd *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_pmf_cmd__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t emmet__capi_ap_set_pmf_cmd__pack_to_buffer
+                     (const Emmet__CapiApSetPmfCmd *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &emmet__capi_ap_set_pmf_cmd__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Emmet__CapiApSetPmfCmd *
+       emmet__capi_ap_set_pmf_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Emmet__CapiApSetPmfCmd *)
+     protobuf_c_message_unpack (&emmet__capi_ap_set_pmf_cmd__descriptor,
+                                allocator, len, data);
+}
+void   emmet__capi_ap_set_pmf_cmd__free_unpacked
+                     (Emmet__CapiApSetPmfCmd *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &emmet__capi_ap_set_pmf_cmd__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
 void   emmet__capi_cmd__init
                      (Emmet__CapiCmd         *message)
 {
@@ -10064,7 +10559,7 @@ const ProtobufCMessageDescriptor emmet__lwip_rsp__descriptor =
   (ProtobufCMessageInit) emmet__lwip_rsp__init,
   NULL,NULL,NULL    /* reserved[123] */
 };
-static const ProtobufCFieldDescriptor emmet__set_mcs_override_cmd__field_descriptors[1] =
+static const ProtobufCFieldDescriptor emmet__set_mcs_override_cmd__field_descriptors[2] =
 {
   {
     "mcs",
@@ -10078,14 +10573,27 @@ static const ProtobufCFieldDescriptor emmet__set_mcs_override_cmd__field_descrip
     0,             /* flags */
     0,NULL,NULL    /* reserved1,reserved2, etc */
   },
+  {
+    "bandwidth",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_INT32,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__SetMcsOverrideCmd, bandwidth),
+    NULL,
+    NULL,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
 };
 static const unsigned emmet__set_mcs_override_cmd__field_indices_by_name[] = {
+  1,   /* field[1] = bandwidth */
   0,   /* field[0] = mcs */
 };
 static const ProtobufCIntRange emmet__set_mcs_override_cmd__number_ranges[1 + 1] =
 {
   { 1, 0 },
-  { 0, 1 }
+  { 0, 2 }
 };
 const ProtobufCMessageDescriptor emmet__set_mcs_override_cmd__descriptor =
 {
@@ -10095,7 +10603,7 @@ const ProtobufCMessageDescriptor emmet__set_mcs_override_cmd__descriptor =
   "Emmet__SetMcsOverrideCmd",
   "emmet",
   sizeof(Emmet__SetMcsOverrideCmd),
-  1,
+  2,
   emmet__set_mcs_override_cmd__field_descriptors,
   emmet__set_mcs_override_cmd__field_indices_by_name,
   1,  emmet__set_mcs_override_cmd__number_ranges,
@@ -13133,7 +13641,7 @@ const ProtobufCMessageDescriptor emmet__vendor_ie_clear_ie_cmd__descriptor =
   (ProtobufCMessageInit) emmet__vendor_ie_clear_ie_cmd__init,
   NULL,NULL,NULL    /* reserved[123] */
 };
-static const ProtobufCFieldDescriptor emmet__ap_enable_cmd__field_descriptors[13] =
+static const ProtobufCFieldDescriptor emmet__ap_enable_cmd__field_descriptors[15] =
 {
   {
     "ssid",
@@ -13291,12 +13799,38 @@ static const ProtobufCFieldDescriptor emmet__ap_enable_cmd__field_descriptors[13
     0,             /* flags */
     0,NULL,NULL    /* reserved1,reserved2, etc */
   },
+  {
+    "op_bw_mhz",
+    14,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_UINT32,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__ApEnableCmd, op_bw_mhz),
+    NULL,
+    NULL,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "client_isolation",
+    15,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_BOOL,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__ApEnableCmd, client_isolation),
+    NULL,
+    NULL,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
 };
 static const unsigned emmet__ap_enable_cmd__field_indices_by_name[] = {
   8,   /* field[8] = beacon_interval_tus */
   1,   /* field[1] = bssid */
+  14,   /* field[14] = client_isolation */
   9,   /* field[9] = dtim_period */
   12,   /* field[12] = max_stas */
+  13,   /* field[13] = op_bw_mhz */
   6,   /* field[6] = op_class */
   3,   /* field[3] = passphrase */
   4,   /* field[4] = pmf_mode */
@@ -13310,7 +13844,7 @@ static const unsigned emmet__ap_enable_cmd__field_indices_by_name[] = {
 static const ProtobufCIntRange emmet__ap_enable_cmd__number_ranges[1 + 1] =
 {
   { 1, 0 },
-  { 0, 13 }
+  { 0, 15 }
 };
 const ProtobufCMessageDescriptor emmet__ap_enable_cmd__descriptor =
 {
@@ -13320,7 +13854,7 @@ const ProtobufCMessageDescriptor emmet__ap_enable_cmd__descriptor =
   "Emmet__ApEnableCmd",
   "emmet",
   sizeof(Emmet__ApEnableCmd),
-  13,
+  15,
   emmet__ap_enable_cmd__field_descriptors,
   emmet__ap_enable_cmd__field_indices_by_name,
   1,  emmet__ap_enable_cmd__number_ranges,
@@ -17314,7 +17848,2297 @@ const ProtobufCMessageDescriptor emmet__capi_traffic_agent_receive_stop_rsp__des
   (ProtobufCMessageInit) emmet__capi_traffic_agent_receive_stop_rsp__init,
   NULL,NULL,NULL    /* reserved[123] */
 };
-static const ProtobufCFieldDescriptor emmet__capi_cmd__field_descriptors[27] =
+static const ProtobufCFieldDescriptor emmet__capi_ap_reset_default_cmd__field_descriptors[4] =
+{
+  {
+    "name",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApResetDefaultCmd, name),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "program",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApResetDefaultCmd, program),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "type",
+    3,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApResetDefaultCmd, type),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "interface",
+    4,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApResetDefaultCmd, interface),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned emmet__capi_ap_reset_default_cmd__field_indices_by_name[] = {
+  3,   /* field[3] = interface */
+  0,   /* field[0] = name */
+  1,   /* field[1] = program */
+  2,   /* field[2] = type */
+};
+static const ProtobufCIntRange emmet__capi_ap_reset_default_cmd__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 4 }
+};
+const ProtobufCMessageDescriptor emmet__capi_ap_reset_default_cmd__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "emmet.CapiApResetDefaultCmd",
+  "CapiApResetDefaultCmd",
+  "Emmet__CapiApResetDefaultCmd",
+  "emmet",
+  sizeof(Emmet__CapiApResetDefaultCmd),
+  4,
+  emmet__capi_ap_reset_default_cmd__field_descriptors,
+  emmet__capi_ap_reset_default_cmd__field_indices_by_name,
+  1,  emmet__capi_ap_reset_default_cmd__number_ranges,
+  (ProtobufCMessageInit) emmet__capi_ap_reset_default_cmd__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor emmet__capi_ap_set_wireless_cmd__field_descriptors[99] =
+{
+  {
+    "addba_reject",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, addba_reject),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "advcolocbssids",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, advcolocbssids),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ampdu",
+    3,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, ampdu),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "amsdu",
+    4,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, amsdu),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "anqp",
+    5,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, anqp),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "bcnint",
+    6,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, bcnint),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "bss_max_idle",
+    7,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, bss_max_idle),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "bss_max_idle_period",
+    8,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, bss_max_idle_period),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "bw_sgnl",
+    9,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, bw_sgnl),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "channel",
+    10,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, channel),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "channelusage",
+    11,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, channelusage),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "countrycode",
+    12,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, countrycode),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "dms",
+    13,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, dms),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "domain",
+    14,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, domain),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "dtim",
+    15,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, dtim),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "dyn_bw_sgnl",
+    16,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, dyn_bw_sgnl),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "frgmnt",
+    17,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, frgmnt),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ft_ds",
+    18,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, ft_ds),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ft_oa",
+    19,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, ft_oa),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ftminbssidinfo",
+    20,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, ftminbssidinfo),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "gas_cb_delay",
+    21,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, gas_cb_delay),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "gas_frag_thr",
+    22,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, gas_frag_thr),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "greenfield",
+    23,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, greenfield),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "hs2",
+    24,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, hs2),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ht_tkip",
+    25,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, ht_tkip),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "infoz",
+    26,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, infoz),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "interface",
+    27,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, interface),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "interworking",
+    28,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, interworking),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "lci",
+    29,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, lci),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ldpc",
+    30,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, ldpc),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "loccivicaddr",
+    31,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, loccivicaddr),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "loccivicaddrlength",
+    32,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, loccivicaddrlength),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "loccivicaddrtype",
+    33,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, loccivicaddrtype),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "mcs_32",
+    34,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, mcs_32),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "mcs_fixedrate",
+    35,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, mcs_fixedrate),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "mcs_mandatory",
+    36,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, mcs_mandatory),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "mcs_supported",
+    37,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, mcs_supported),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "mode",
+    38,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, mode),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "mu_ndpa_frameformat",
+    39,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, mu_ndpa_frameformat),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "mu_txbf",
+    40,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, mu_txbf),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "multiburstrequest",
+    41,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, multiburstrequest),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "name",
+    42,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, name),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "neibrpt",
+    43,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, neibrpt),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "neighapbssid",
+    44,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, neighapbssid),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "noack",
+    45,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, noack),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "nss_mcs_cap",
+    46,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, nss_mcs_cap),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "offset",
+    47,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, offset),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "opchannel",
+    48,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, opchannel),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "p2pcoexistence",
+    49,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, p2pcoexistence),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "p2pmgmtbit",
+    50,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, p2pmgmtbit),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "phytype",
+    51,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, phytype),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "preauthentication",
+    52,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, preauthentication),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "prog",
+    53,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, prog),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "program",
+    54,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, program),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "proxy_arp",
+    55,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, proxy_arp),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "pwr_const",
+    56,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, pwr_const),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "pwrsave",
+    57,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, pwrsave),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "radio",
+    58,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, radio),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "radiomsnt",
+    59,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, radiomsnt),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "rifs_test",
+    60,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, rifs_test),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "rmenabledcapbitmap",
+    61,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, rmenabledcapbitmap),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "rrm",
+    62,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, rrm),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "rts",
+    63,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, rts),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "sgi20",
+    64,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, sgi20),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "sgi40",
+    65,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, sgi40),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "sgi80",
+    66,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, sgi80),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "spatial_rx_stream",
+    67,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, spatial_rx_stream),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "spatial_tx_stream",
+    68,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, spatial_tx_stream),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "spectrummgt",
+    69,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, spectrummgt),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ssid",
+    70,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, ssid),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "stbc_rx",
+    71,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, stbc_rx),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "stbc_tx",
+    72,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, stbc_tx),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "tdlschswitchprohibit",
+    73,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, tdlschswitchprohibit),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "tdlsprohibit",
+    74,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, tdlsprohibit),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "tm_support",
+    75,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, tm_support),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "txbf",
+    76,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, txbf),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "vht_tkip",
+    77,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, vht_tkip),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "vht_wep",
+    78,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, vht_wep),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "widebwchnl",
+    79,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, widebwchnl),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "width",
+    80,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, width),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "width_scan",
+    81,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, width_scan),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "wlan_tag",
+    82,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, wlan_tag),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "wme",
+    83,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, wme),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "wmmps",
+    84,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, wmmps),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "zero_crc",
+    85,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, zero_crc),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "cca_primary_channel",
+    86,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, cca_primary_channel),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "cca_secondary_channel",
+    87,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, cca_secondary_channel),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "sta_type_support",
+    88,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, sta_type_support),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "tim_blkctrl_ecmode",
+    89,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, tim_blkctrl_ecmode),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "bss_color",
+    90,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, bss_color),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ctrlresp_1mhz_preamble",
+    91,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, ctrlresp_1mhz_preamble),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "dup_1mhz_supt",
+    92,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, dup_1mhz_supt),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ndp_probing_support",
+    93,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, ndp_probing_support),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "s1g_opt_prim_chn",
+    94,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, s1g_opt_prim_chn),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "sgi",
+    95,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, sgi),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "twt_respsupport",
+    96,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, twt_respsupport),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "unscaled_interval",
+    97,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, unscaled_interval),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "usf",
+    98,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, usf),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "long_gi",
+    99,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetWirelessCmd, long_gi),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned emmet__capi_ap_set_wireless_cmd__field_indices_by_name[] = {
+  0,   /* field[0] = addba_reject */
+  1,   /* field[1] = advcolocbssids */
+  2,   /* field[2] = ampdu */
+  3,   /* field[3] = amsdu */
+  4,   /* field[4] = anqp */
+  5,   /* field[5] = bcnint */
+  89,   /* field[89] = bss_color */
+  6,   /* field[6] = bss_max_idle */
+  7,   /* field[7] = bss_max_idle_period */
+  8,   /* field[8] = bw_sgnl */
+  85,   /* field[85] = cca_primary_channel */
+  86,   /* field[86] = cca_secondary_channel */
+  9,   /* field[9] = channel */
+  10,   /* field[10] = channelusage */
+  11,   /* field[11] = countrycode */
+  90,   /* field[90] = ctrlresp_1mhz_preamble */
+  12,   /* field[12] = dms */
+  13,   /* field[13] = domain */
+  14,   /* field[14] = dtim */
+  91,   /* field[91] = dup_1mhz_supt */
+  15,   /* field[15] = dyn_bw_sgnl */
+  16,   /* field[16] = frgmnt */
+  17,   /* field[17] = ft_ds */
+  18,   /* field[18] = ft_oa */
+  19,   /* field[19] = ftminbssidinfo */
+  20,   /* field[20] = gas_cb_delay */
+  21,   /* field[21] = gas_frag_thr */
+  22,   /* field[22] = greenfield */
+  23,   /* field[23] = hs2 */
+  24,   /* field[24] = ht_tkip */
+  25,   /* field[25] = infoz */
+  26,   /* field[26] = interface */
+  27,   /* field[27] = interworking */
+  28,   /* field[28] = lci */
+  29,   /* field[29] = ldpc */
+  30,   /* field[30] = loccivicaddr */
+  31,   /* field[31] = loccivicaddrlength */
+  32,   /* field[32] = loccivicaddrtype */
+  98,   /* field[98] = long_gi */
+  33,   /* field[33] = mcs_32 */
+  34,   /* field[34] = mcs_fixedrate */
+  35,   /* field[35] = mcs_mandatory */
+  36,   /* field[36] = mcs_supported */
+  37,   /* field[37] = mode */
+  38,   /* field[38] = mu_ndpa_frameformat */
+  39,   /* field[39] = mu_txbf */
+  40,   /* field[40] = multiburstrequest */
+  41,   /* field[41] = name */
+  92,   /* field[92] = ndp_probing_support */
+  42,   /* field[42] = neibrpt */
+  43,   /* field[43] = neighapbssid */
+  44,   /* field[44] = noack */
+  45,   /* field[45] = nss_mcs_cap */
+  46,   /* field[46] = offset */
+  47,   /* field[47] = opchannel */
+  48,   /* field[48] = p2pcoexistence */
+  49,   /* field[49] = p2pmgmtbit */
+  50,   /* field[50] = phytype */
+  51,   /* field[51] = preauthentication */
+  52,   /* field[52] = prog */
+  53,   /* field[53] = program */
+  54,   /* field[54] = proxy_arp */
+  55,   /* field[55] = pwr_const */
+  56,   /* field[56] = pwrsave */
+  57,   /* field[57] = radio */
+  58,   /* field[58] = radiomsnt */
+  59,   /* field[59] = rifs_test */
+  60,   /* field[60] = rmenabledcapbitmap */
+  61,   /* field[61] = rrm */
+  62,   /* field[62] = rts */
+  93,   /* field[93] = s1g_opt_prim_chn */
+  94,   /* field[94] = sgi */
+  63,   /* field[63] = sgi20 */
+  64,   /* field[64] = sgi40 */
+  65,   /* field[65] = sgi80 */
+  66,   /* field[66] = spatial_rx_stream */
+  67,   /* field[67] = spatial_tx_stream */
+  68,   /* field[68] = spectrummgt */
+  69,   /* field[69] = ssid */
+  87,   /* field[87] = sta_type_support */
+  70,   /* field[70] = stbc_rx */
+  71,   /* field[71] = stbc_tx */
+  72,   /* field[72] = tdlschswitchprohibit */
+  73,   /* field[73] = tdlsprohibit */
+  88,   /* field[88] = tim_blkctrl_ecmode */
+  74,   /* field[74] = tm_support */
+  95,   /* field[95] = twt_respsupport */
+  75,   /* field[75] = txbf */
+  96,   /* field[96] = unscaled_interval */
+  97,   /* field[97] = usf */
+  76,   /* field[76] = vht_tkip */
+  77,   /* field[77] = vht_wep */
+  78,   /* field[78] = widebwchnl */
+  79,   /* field[79] = width */
+  80,   /* field[80] = width_scan */
+  81,   /* field[81] = wlan_tag */
+  82,   /* field[82] = wme */
+  83,   /* field[83] = wmmps */
+  84,   /* field[84] = zero_crc */
+};
+static const ProtobufCIntRange emmet__capi_ap_set_wireless_cmd__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 99 }
+};
+const ProtobufCMessageDescriptor emmet__capi_ap_set_wireless_cmd__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "emmet.CapiApSetWirelessCmd",
+  "CapiApSetWirelessCmd",
+  "Emmet__CapiApSetWirelessCmd",
+  "emmet",
+  sizeof(Emmet__CapiApSetWirelessCmd),
+  99,
+  emmet__capi_ap_set_wireless_cmd__field_descriptors,
+  emmet__capi_ap_set_wireless_cmd__field_indices_by_name,
+  1,  emmet__capi_ap_set_wireless_cmd__number_ranges,
+  (ProtobufCMessageInit) emmet__capi_ap_set_wireless_cmd__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor emmet__capi_ap_set_security_cmd__field_descriptors[19] =
+{
+  {
+    "encrypt",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, encrypt),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "interface",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, interface),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "keymgnt",
+    3,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, keymgnt),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "name",
+    4,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, name),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "pmf",
+    5,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, pmf),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "preauthentication",
+    6,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, preauthentication),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "psk",
+    7,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, psk),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "sha256ad",
+    8,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, sha256ad),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ssid",
+    9,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, ssid),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "wepkey",
+    10,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, wepkey),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "wlan_tag",
+    11,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, wlan_tag),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "sae_pwe",
+    12,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, sae_pwe),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "reflection",
+    13,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, reflection),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "invalidsaeelement",
+    14,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, invalidsaeelement),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ecgroupid",
+    15,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, ecgroupid),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "akmsuitetype",
+    16,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, akmsuitetype),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "groupcipher",
+    17,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, groupcipher),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "pairwisecipher",
+    18,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, pairwisecipher),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "saepasswords",
+    19,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetSecurityCmd, saepasswords),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned emmet__capi_ap_set_security_cmd__field_indices_by_name[] = {
+  15,   /* field[15] = akmsuitetype */
+  14,   /* field[14] = ecgroupid */
+  0,   /* field[0] = encrypt */
+  16,   /* field[16] = groupcipher */
+  1,   /* field[1] = interface */
+  13,   /* field[13] = invalidsaeelement */
+  2,   /* field[2] = keymgnt */
+  3,   /* field[3] = name */
+  17,   /* field[17] = pairwisecipher */
+  4,   /* field[4] = pmf */
+  5,   /* field[5] = preauthentication */
+  6,   /* field[6] = psk */
+  12,   /* field[12] = reflection */
+  11,   /* field[11] = sae_pwe */
+  18,   /* field[18] = saepasswords */
+  7,   /* field[7] = sha256ad */
+  8,   /* field[8] = ssid */
+  9,   /* field[9] = wepkey */
+  10,   /* field[10] = wlan_tag */
+};
+static const ProtobufCIntRange emmet__capi_ap_set_security_cmd__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 19 }
+};
+const ProtobufCMessageDescriptor emmet__capi_ap_set_security_cmd__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "emmet.CapiApSetSecurityCmd",
+  "CapiApSetSecurityCmd",
+  "Emmet__CapiApSetSecurityCmd",
+  "emmet",
+  sizeof(Emmet__CapiApSetSecurityCmd),
+  19,
+  emmet__capi_ap_set_security_cmd__field_descriptors,
+  emmet__capi_ap_set_security_cmd__field_indices_by_name,
+  1,  emmet__capi_ap_set_security_cmd__number_ranges,
+  (ProtobufCMessageInit) emmet__capi_ap_set_security_cmd__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor emmet__capi_ap_config_commit_cmd__field_descriptors[1] =
+{
+  {
+    "name",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApConfigCommitCmd, name),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned emmet__capi_ap_config_commit_cmd__field_indices_by_name[] = {
+  0,   /* field[0] = name */
+};
+static const ProtobufCIntRange emmet__capi_ap_config_commit_cmd__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 1 }
+};
+const ProtobufCMessageDescriptor emmet__capi_ap_config_commit_cmd__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "emmet.CapiApConfigCommitCmd",
+  "CapiApConfigCommitCmd",
+  "Emmet__CapiApConfigCommitCmd",
+  "emmet",
+  sizeof(Emmet__CapiApConfigCommitCmd),
+  1,
+  emmet__capi_ap_config_commit_cmd__field_descriptors,
+  emmet__capi_ap_config_commit_cmd__field_indices_by_name,
+  1,  emmet__capi_ap_config_commit_cmd__number_ranges,
+  (ProtobufCMessageInit) emmet__capi_ap_config_commit_cmd__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor emmet__capi_ap_get_mac_address_cmd__field_descriptors[3] =
+{
+  {
+    "interface",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApGetMacAddressCmd, interface),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "name",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApGetMacAddressCmd, name),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "wlan_tag",
+    3,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApGetMacAddressCmd, wlan_tag),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned emmet__capi_ap_get_mac_address_cmd__field_indices_by_name[] = {
+  0,   /* field[0] = interface */
+  1,   /* field[1] = name */
+  2,   /* field[2] = wlan_tag */
+};
+static const ProtobufCIntRange emmet__capi_ap_get_mac_address_cmd__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 3 }
+};
+const ProtobufCMessageDescriptor emmet__capi_ap_get_mac_address_cmd__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "emmet.CapiApGetMacAddressCmd",
+  "CapiApGetMacAddressCmd",
+  "Emmet__CapiApGetMacAddressCmd",
+  "emmet",
+  sizeof(Emmet__CapiApGetMacAddressCmd),
+  3,
+  emmet__capi_ap_get_mac_address_cmd__field_descriptors,
+  emmet__capi_ap_get_mac_address_cmd__field_indices_by_name,
+  1,  emmet__capi_ap_get_mac_address_cmd__number_ranges,
+  (ProtobufCMessageInit) emmet__capi_ap_get_mac_address_cmd__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor emmet__capi_ap_get_mac_address_rsp__field_descriptors[1] =
+{
+  {
+    "mac",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApGetMacAddressRsp, mac),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned emmet__capi_ap_get_mac_address_rsp__field_indices_by_name[] = {
+  0,   /* field[0] = mac */
+};
+static const ProtobufCIntRange emmet__capi_ap_get_mac_address_rsp__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 1 }
+};
+const ProtobufCMessageDescriptor emmet__capi_ap_get_mac_address_rsp__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "emmet.CapiApGetMacAddressRsp",
+  "CapiApGetMacAddressRsp",
+  "Emmet__CapiApGetMacAddressRsp",
+  "emmet",
+  sizeof(Emmet__CapiApGetMacAddressRsp),
+  1,
+  emmet__capi_ap_get_mac_address_rsp__field_descriptors,
+  emmet__capi_ap_get_mac_address_rsp__field_indices_by_name,
+  1,  emmet__capi_ap_get_mac_address_rsp__number_ranges,
+  (ProtobufCMessageInit) emmet__capi_ap_get_mac_address_rsp__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor emmet__capi_ap_set_rfeature_cmd__field_descriptors[14] =
+{
+  {
+    "chnum_band",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, chnum_band),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "cts_width",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, cts_width),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "name",
+    3,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, name),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ndpa_stainfo_mac",
+    4,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, ndpa_stainfo_mac),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "nss_mcs_opt",
+    5,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, nss_mcs_opt),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "opt_md_notif_ie",
+    6,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, opt_md_notif_ie),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "program",
+    7,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, program),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "rts_force",
+    8,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, rts_force),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "txbandwidth",
+    9,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, txbandwidth),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "type",
+    10,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, type),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "interface",
+    11,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, interface),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "response_indication",
+    12,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, response_indication),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "chnum_prim_chn",
+    13,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, chnum_prim_chn),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "usf",
+    14,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRfeatureCmd, usf),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned emmet__capi_ap_set_rfeature_cmd__field_indices_by_name[] = {
+  0,   /* field[0] = chnum_band */
+  12,   /* field[12] = chnum_prim_chn */
+  1,   /* field[1] = cts_width */
+  10,   /* field[10] = interface */
+  2,   /* field[2] = name */
+  3,   /* field[3] = ndpa_stainfo_mac */
+  4,   /* field[4] = nss_mcs_opt */
+  5,   /* field[5] = opt_md_notif_ie */
+  6,   /* field[6] = program */
+  11,   /* field[11] = response_indication */
+  7,   /* field[7] = rts_force */
+  8,   /* field[8] = txbandwidth */
+  9,   /* field[9] = type */
+  13,   /* field[13] = usf */
+};
+static const ProtobufCIntRange emmet__capi_ap_set_rfeature_cmd__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 14 }
+};
+const ProtobufCMessageDescriptor emmet__capi_ap_set_rfeature_cmd__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "emmet.CapiApSetRfeatureCmd",
+  "CapiApSetRfeatureCmd",
+  "Emmet__CapiApSetRfeatureCmd",
+  "emmet",
+  sizeof(Emmet__CapiApSetRfeatureCmd),
+  14,
+  emmet__capi_ap_set_rfeature_cmd__field_descriptors,
+  emmet__capi_ap_set_rfeature_cmd__field_indices_by_name,
+  1,  emmet__capi_ap_set_rfeature_cmd__number_ranges,
+  (ProtobufCMessageInit) emmet__capi_ap_set_rfeature_cmd__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor emmet__capi_ap_deauth_sta_cmd__field_descriptors[2] =
+{
+  {
+    "name",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApDeauthStaCmd, name),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "sta_mac_address",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApDeauthStaCmd, sta_mac_address),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned emmet__capi_ap_deauth_sta_cmd__field_indices_by_name[] = {
+  0,   /* field[0] = name */
+  1,   /* field[1] = sta_mac_address */
+};
+static const ProtobufCIntRange emmet__capi_ap_deauth_sta_cmd__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 2 }
+};
+const ProtobufCMessageDescriptor emmet__capi_ap_deauth_sta_cmd__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "emmet.CapiApDeauthStaCmd",
+  "CapiApDeauthStaCmd",
+  "Emmet__CapiApDeauthStaCmd",
+  "emmet",
+  sizeof(Emmet__CapiApDeauthStaCmd),
+  2,
+  emmet__capi_ap_deauth_sta_cmd__field_descriptors,
+  emmet__capi_ap_deauth_sta_cmd__field_indices_by_name,
+  1,  emmet__capi_ap_deauth_sta_cmd__number_ranges,
+  (ProtobufCMessageInit) emmet__capi_ap_deauth_sta_cmd__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor emmet__capi_ap_send_addba_req_cmd__field_descriptors[3] =
+{
+  {
+    "name",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSendAddbaReqCmd, name),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "sta_mac_address",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSendAddbaReqCmd, sta_mac_address),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "tid",
+    3,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSendAddbaReqCmd, tid),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned emmet__capi_ap_send_addba_req_cmd__field_indices_by_name[] = {
+  0,   /* field[0] = name */
+  1,   /* field[1] = sta_mac_address */
+  2,   /* field[2] = tid */
+};
+static const ProtobufCIntRange emmet__capi_ap_send_addba_req_cmd__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 3 }
+};
+const ProtobufCMessageDescriptor emmet__capi_ap_send_addba_req_cmd__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "emmet.CapiApSendAddbaReqCmd",
+  "CapiApSendAddbaReqCmd",
+  "Emmet__CapiApSendAddbaReqCmd",
+  "emmet",
+  sizeof(Emmet__CapiApSendAddbaReqCmd),
+  3,
+  emmet__capi_ap_send_addba_req_cmd__field_descriptors,
+  emmet__capi_ap_send_addba_req_cmd__field_indices_by_name,
+  1,  emmet__capi_ap_send_addba_req_cmd__number_ranges,
+  (ProtobufCMessageInit) emmet__capi_ap_send_addba_req_cmd__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor emmet__capi_ap_set_radius_cmd__field_descriptors[6] =
+{
+  {
+    "ipaddr",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRadiusCmd, ipaddr),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "name",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRadiusCmd, name),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "password",
+    3,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRadiusCmd, password),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "port",
+    4,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRadiusCmd, port),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "wlan_tag",
+    5,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRadiusCmd, wlan_tag),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "interface",
+    6,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetRadiusCmd, interface),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned emmet__capi_ap_set_radius_cmd__field_indices_by_name[] = {
+  5,   /* field[5] = interface */
+  0,   /* field[0] = ipaddr */
+  1,   /* field[1] = name */
+  2,   /* field[2] = password */
+  3,   /* field[3] = port */
+  4,   /* field[4] = wlan_tag */
+};
+static const ProtobufCIntRange emmet__capi_ap_set_radius_cmd__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 6 }
+};
+const ProtobufCMessageDescriptor emmet__capi_ap_set_radius_cmd__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "emmet.CapiApSetRadiusCmd",
+  "CapiApSetRadiusCmd",
+  "Emmet__CapiApSetRadiusCmd",
+  "emmet",
+  sizeof(Emmet__CapiApSetRadiusCmd),
+  6,
+  emmet__capi_ap_set_radius_cmd__field_descriptors,
+  emmet__capi_ap_set_radius_cmd__field_indices_by_name,
+  1,  emmet__capi_ap_set_radius_cmd__number_ranges,
+  (ProtobufCMessageInit) emmet__capi_ap_set_radius_cmd__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor emmet__capi_ap_set_pmf_cmd__field_descriptors[3] =
+{
+  {
+    "interface",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetPmfCmd, interface),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "name",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetPmfCmd, name),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "pmf",
+    3,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Emmet__CapiApSetPmfCmd, pmf),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned emmet__capi_ap_set_pmf_cmd__field_indices_by_name[] = {
+  0,   /* field[0] = interface */
+  1,   /* field[1] = name */
+  2,   /* field[2] = pmf */
+};
+static const ProtobufCIntRange emmet__capi_ap_set_pmf_cmd__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 3 }
+};
+const ProtobufCMessageDescriptor emmet__capi_ap_set_pmf_cmd__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "emmet.CapiApSetPmfCmd",
+  "CapiApSetPmfCmd",
+  "Emmet__CapiApSetPmfCmd",
+  "emmet",
+  sizeof(Emmet__CapiApSetPmfCmd),
+  3,
+  emmet__capi_ap_set_pmf_cmd__field_descriptors,
+  emmet__capi_ap_set_pmf_cmd__field_indices_by_name,
+  1,  emmet__capi_ap_set_pmf_cmd__number_ranges,
+  (ProtobufCMessageInit) emmet__capi_ap_set_pmf_cmd__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
+static const ProtobufCFieldDescriptor emmet__capi_cmd__field_descriptors[37] =
 {
   {
     "device_get_info",
@@ -17640,8 +20464,138 @@ static const ProtobufCFieldDescriptor emmet__capi_cmd__field_descriptors[27] =
     0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
     0,NULL,NULL    /* reserved1,reserved2, etc */
   },
+  {
+    "ap_reset_default",
+    28,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Emmet__CapiCmd, cmd_case),
+    offsetof(Emmet__CapiCmd, ap_reset_default),
+    &emmet__capi_ap_reset_default_cmd__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ap_set_wireless",
+    29,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Emmet__CapiCmd, cmd_case),
+    offsetof(Emmet__CapiCmd, ap_set_wireless),
+    &emmet__capi_ap_set_wireless_cmd__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ap_set_security",
+    30,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Emmet__CapiCmd, cmd_case),
+    offsetof(Emmet__CapiCmd, ap_set_security),
+    &emmet__capi_ap_set_security_cmd__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ap_config_commit",
+    31,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Emmet__CapiCmd, cmd_case),
+    offsetof(Emmet__CapiCmd, ap_config_commit),
+    &emmet__capi_ap_config_commit_cmd__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ap_get_mac_address",
+    32,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Emmet__CapiCmd, cmd_case),
+    offsetof(Emmet__CapiCmd, ap_get_mac_address),
+    &emmet__capi_ap_get_mac_address_cmd__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ap_set_rfeature",
+    33,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Emmet__CapiCmd, cmd_case),
+    offsetof(Emmet__CapiCmd, ap_set_rfeature),
+    &emmet__capi_ap_set_rfeature_cmd__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ap_deauth_sta",
+    34,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Emmet__CapiCmd, cmd_case),
+    offsetof(Emmet__CapiCmd, ap_deauth_sta),
+    &emmet__capi_ap_deauth_sta_cmd__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ap_send_addba_req",
+    35,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Emmet__CapiCmd, cmd_case),
+    offsetof(Emmet__CapiCmd, ap_send_addba_req),
+    &emmet__capi_ap_send_addba_req_cmd__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ap_set_radius",
+    36,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Emmet__CapiCmd, cmd_case),
+    offsetof(Emmet__CapiCmd, ap_set_radius),
+    &emmet__capi_ap_set_radius_cmd__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "ap_set_pmf",
+    37,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Emmet__CapiCmd, cmd_case),
+    offsetof(Emmet__CapiCmd, ap_set_pmf),
+    &emmet__capi_ap_set_pmf_cmd__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
 };
 static const unsigned emmet__capi_cmd__field_indices_by_name[] = {
+  30,   /* field[30] = ap_config_commit */
+  33,   /* field[33] = ap_deauth_sta */
+  31,   /* field[31] = ap_get_mac_address */
+  27,   /* field[27] = ap_reset_default */
+  34,   /* field[34] = ap_send_addba_req */
+  36,   /* field[36] = ap_set_pmf */
+  35,   /* field[35] = ap_set_radius */
+  32,   /* field[32] = ap_set_rfeature */
+  29,   /* field[29] = ap_set_security */
+  28,   /* field[28] = ap_set_wireless */
   0,   /* field[0] = device_get_info */
   1,   /* field[1] = device_list_interfaces */
   8,   /* field[8] = sta_associate */
@@ -17673,7 +20627,7 @@ static const unsigned emmet__capi_cmd__field_indices_by_name[] = {
 static const ProtobufCIntRange emmet__capi_cmd__number_ranges[1 + 1] =
 {
   { 1, 0 },
-  { 0, 27 }
+  { 0, 37 }
 };
 const ProtobufCMessageDescriptor emmet__capi_cmd__descriptor =
 {
@@ -17683,14 +20637,14 @@ const ProtobufCMessageDescriptor emmet__capi_cmd__descriptor =
   "Emmet__CapiCmd",
   "emmet",
   sizeof(Emmet__CapiCmd),
-  27,
+  37,
   emmet__capi_cmd__field_descriptors,
   emmet__capi_cmd__field_indices_by_name,
   1,  emmet__capi_cmd__number_ranges,
   (ProtobufCMessageInit) emmet__capi_cmd__init,
   NULL,NULL,NULL    /* reserved[123] */
 };
-static const ProtobufCFieldDescriptor emmet__capi_rsp__field_descriptors[12] =
+static const ProtobufCFieldDescriptor emmet__capi_rsp__field_descriptors[13] =
 {
   {
     "device_get_info",
@@ -17836,8 +20790,21 @@ static const ProtobufCFieldDescriptor emmet__capi_rsp__field_descriptors[12] =
     0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
     0,NULL,NULL    /* reserved1,reserved2, etc */
   },
+  {
+    "ap_get_mac_address",
+    32,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_MESSAGE,
+    offsetof(Emmet__CapiRsp, rsp_case),
+    offsetof(Emmet__CapiRsp, ap_get_mac_address),
+    &emmet__capi_ap_get_mac_address_rsp__descriptor,
+    NULL,
+    0 | PROTOBUF_C_FIELD_FLAG_ONEOF,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
 };
 static const unsigned emmet__capi_rsp__field_indices_by_name[] = {
+  12,   /* field[12] = ap_get_mac_address */
   0,   /* field[0] = device_get_info */
   1,   /* field[1] = device_list_interfaces */
   6,   /* field[6] = sta_exec_action */
@@ -17851,7 +20818,7 @@ static const unsigned emmet__capi_rsp__field_indices_by_name[] = {
   7,   /* field[7] = traffic_send_ping */
   8,   /* field[8] = traffic_stop_ping */
 };
-static const ProtobufCIntRange emmet__capi_rsp__number_ranges[6 + 1] =
+static const ProtobufCIntRange emmet__capi_rsp__number_ranges[7 + 1] =
 {
   { 1, 0 },
   { 5, 2 },
@@ -17859,7 +20826,8 @@ static const ProtobufCIntRange emmet__capi_rsp__number_ranges[6 + 1] =
   { 16, 6 },
   { 21, 7 },
   { 26, 11 },
-  { 0, 12 }
+  { 32, 12 },
+  { 0, 13 }
 };
 const ProtobufCMessageDescriptor emmet__capi_rsp__descriptor =
 {
@@ -17869,10 +20837,10 @@ const ProtobufCMessageDescriptor emmet__capi_rsp__descriptor =
   "Emmet__CapiRsp",
   "emmet",
   sizeof(Emmet__CapiRsp),
-  12,
+  13,
   emmet__capi_rsp__field_descriptors,
   emmet__capi_rsp__field_indices_by_name,
-  6,  emmet__capi_rsp__number_ranges,
+  7,  emmet__capi_rsp__number_ranges,
   (ProtobufCMessageInit) emmet__capi_rsp__init,
   NULL,NULL,NULL    /* reserved[123] */
 };

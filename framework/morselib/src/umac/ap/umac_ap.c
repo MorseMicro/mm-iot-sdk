@@ -71,12 +71,6 @@ static void dump_sta_list(struct umac_ap_data *data)
 
 bool umac_ap_validate_ap_args(struct umac_data *umacd, const struct mmwlan_ap_args *args)
 {
-    if (args->security_type == MMWLAN_OWE)
-    {
-        MMLOG_ERR("OWE security is not currently supported by AP mode\n");
-        return false;
-    }
-
     if (mm_mac_addr_is_multicast(args->bssid))
     {
         return false;
@@ -99,12 +93,15 @@ bool umac_ap_validate_ap_args(struct umac_data *umacd, const struct mmwlan_ap_ar
     else
     {
         const struct mmwlan_s1g_channel *chan = umac_regdb_get_channel(umacd, args->s1g_chan_num);
-        if (chan == NULL || !umac_regdb_op_class_match(umacd, args->op_class, chan))
+        if (chan == NULL ||
+            (args->op_class != 0 && !umac_regdb_op_class_match(umacd, args->op_class, chan)) ||
+            (args->op_bw_mhz != 0 && chan->bw_mhz != args->op_bw_mhz))
         {
-            MMLOG_ERR("No matching channel (reg_dom=%s, op_class=%u, chan#=%u)\n",
+            MMLOG_ERR("No matching channel (reg_dom=%s, op_class=%u, chan#=%u, bw=%u MHz)\n",
                       umac_regdb_get_country_code(umacd),
                       args->op_class,
-                      args->s1g_chan_num);
+                      args->s1g_chan_num,
+                      args->op_bw_mhz);
 #if MMLOG_LEVEL >= MMLOG_LEVEL_INF
             const struct mmwlan_s1g_channel_list *channel_list =
                 umac_config_get_channel_list(umacd);
@@ -162,6 +159,12 @@ bool umac_ap_validate_ap_args(struct umac_data *umacd, const struct mmwlan_ap_ar
     if (args->max_stas > MMWLAN_AP_MAX_STAS_LIMIT)
     {
         MMLOG_ERR("Unable to support %u STAs\n", args->max_stas);
+        return false;
+    }
+
+    if (args->bss_color > MMWLAN_MAX_BSS_COLOR)
+    {
+        MMLOG_ERR("Invalid bss_color, %u > %u\n", args->bss_color, MMWLAN_MAX_BSS_COLOR);
         return false;
     }
 
@@ -273,6 +276,16 @@ enum mmwlan_status umac_ap_enable_ap(struct umac_data *umacd,
     }
 
     data->specified_chan = umac_regdb_get_channel(umacd, data->args.s1g_chan_num);
+
+    if (data->args.op_class == 0)
+    {
+        data->args.op_class = data->specified_chan->global_operating_class;
+    }
+
+    if (data->args.op_bw_mhz == 0)
+    {
+        data->args.op_bw_mhz = data->specified_chan->bw_mhz;
+    }
 
     if (data->args.beacon_interval_tus == 0)
     {
@@ -445,6 +458,13 @@ enum mmwlan_status umac_ap_start(struct umac_data *umacd, const struct umac_ap_c
         goto failure;
     }
 
+    status = mmdrv_set_bss_color(vif_id, data->args.bss_color);
+    if (status != MMWLAN_SUCCESS)
+    {
+        MMLOG_ERR("Set BSS color failed (%u)\n", status);
+        goto failure;
+    }
+
     status = mmdrv_start_beaconing(vif_id);
     if (status != MMWLAN_SUCCESS)
     {
@@ -598,33 +618,14 @@ static bool umac_ap_should_ignore_probe_req(struct umac_data *umacd,
         return true;
     }
 
-    if (umac_relay_get_state(umacd) == MMWLAN_RELAY_STATE_REPEATER &&
-        umac_relay_get_depth(umacd) == MMWLAN_RELAY_DEPTH_UNKNOWN)
-    {
-        return true;
-    }
     return false;
 }
 
-void umac_ap_handle_probe_req(struct umac_data *umacd, struct mmpktview *rxbufview)
+static void umac_ap_tx_probe_rsp(struct umac_data *umacd,
+                                 struct umac_ap_data *data,
+                                 const uint8_t *da,
+                                 uint8_t bw_mhz)
 {
-    struct umac_ap_data *data = umac_data_get_ap(umacd);
-    if (data == NULL)
-    {
-        MMLOG_WRN("Ignoring probe req\n");
-        return;
-    }
-
-    struct mmdrv_rx_metadata *rx_metadata = mmpkt_get_metadata(mmpkt_from_view(rxbufview)).rx;
-    MMOSAL_ASSERT(rx_metadata != NULL);
-
-    if (umac_ap_should_ignore_probe_req(umacd, rx_metadata))
-    {
-        return;
-    }
-
-    const struct dot11_hdr *probe_req_header = (struct dot11_hdr *)mmpkt_get_data_start(rxbufview);
-
     uint16_t capability_info = DOT11_MASK_CAPINFO_ESS;
 
     if (data->args.security_type != MMWLAN_OPEN)
@@ -633,7 +634,7 @@ void umac_ap_handle_probe_req(struct umac_data *umacd, struct mmpktview *rxbufvi
     }
 
     struct frame_data_probe_response probe_rsp_args = {
-        .destination_address = dot11_get_sa(probe_req_header),
+        .destination_address = da,
         .timestamp = NULL,
         .bssid = data->config.bssid,
         .ssid = data->config.ssid,
@@ -646,14 +647,14 @@ void umac_ap_handle_probe_req(struct umac_data *umacd, struct mmpktview *rxbufvi
     struct mmpkt *probe_rsp = build_mgmt_frame(umacd, frame_probe_response_build, &probe_rsp_args);
     if (probe_rsp == NULL)
     {
-        MMLOG_WRN("Failed to contruct probe rsp\n");
+        MMLOG_WRN("Failed to construct probe rsp\n");
         return;
     }
 
     struct mmrc_rate mmrc_rate_override = {
-        .attempts = 5,
+        .attempts = mm_mac_addr_is_multicast(da) ? 1 : 5,
         .rate = MMRC_MCS0,
-        .bw = (rx_metadata->bw_mhz == 1) ? MMRC_BW_1MHZ : MMRC_BW_2MHZ,
+        .bw = (bw_mhz == 1) ? MMRC_BW_1MHZ : MMRC_BW_2MHZ,
         .guard = MMRC_GUARD_LONG,
         .ss = MMRC_SPATIAL_STREAM_1,
         .flags = 0,
@@ -668,6 +669,67 @@ void umac_ap_handle_probe_req(struct umac_data *umacd, struct mmpktview *rxbufvi
     {
         MMLOG_WRN("Failed to send probe rsp\n");
     }
+}
+
+void umac_ap_handle_probe_req(struct umac_data *umacd, struct mmpktview *rxbufview)
+{
+    struct umac_ap_data *data = umac_data_get_ap(umacd);
+    if (data == NULL)
+    {
+        MMLOG_WRN("Ignoring probe req\n");
+        return;
+    }
+
+    struct mmdrv_rx_metadata *rx_metadata = mmpkt_get_metadata(mmpkt_from_view(rxbufview)).rx;
+    MMOSAL_ASSERT(rx_metadata != NULL);
+
+    if (umac_ap_should_ignore_probe_req(umacd, rx_metadata) ||
+        umac_relay_should_ignore_probe_req(umacd, rxbufview))
+    {
+        return;
+    }
+
+    const struct dot11_hdr *probe_req_header = (struct dot11_hdr *)mmpkt_get_data_start(rxbufview);
+
+    umac_ap_tx_probe_rsp(umacd, data, dot11_get_sa(probe_req_header), rx_metadata->bw_mhz);
+}
+
+static bool umac_ap_should_ignore_ndp_probe_req(struct umac_data *umacd,
+                                                uint16_t vif_id,
+                                                bool is_pv1)
+{
+    if (umac_data_get_ap(umacd) == NULL)
+    {
+        return true;
+    }
+
+    if (vif_id != umac_interface_get_vif_id(umacd, UMAC_INTERFACE_AP))
+    {
+        MMLOG_DBG("NDP probe req ignored: VIF %u is not the AP VIF\n", vif_id);
+        return true;
+    }
+
+    if (is_pv1)
+    {
+        MMLOG_DBG("NDP probe req ignored: PV1 response not supported\n");
+        return true;
+    }
+
+    return false;
+}
+
+void umac_ap_handle_ndp_probe_req(struct umac_data *umacd,
+                                  uint16_t vif_id,
+                                  uint8_t bw_mhz,
+                                  bool is_pv1)
+{
+    if (umac_ap_should_ignore_ndp_probe_req(umacd, vif_id, is_pv1) ||
+        umac_relay_should_ignore_ndp_probe_req(umacd))
+    {
+        return;
+    }
+
+    umac_ap_tx_probe_rsp(umacd, umac_data_get_ap(umacd), mac_addr_broadcast, bw_mhz);
 }
 
 static enum mmwlan_ap_sta_state umac_ap_morse_sta_state_to_mmwlan_ap_sta_state(
@@ -831,6 +893,7 @@ enum mmwlan_status umac_ap_add_sta(struct umac_data *umacd,
     umac_sta_data_set_peer_addr(stad, sta_info->mac_addr);
     umac_sta_data_set_security(stad, data->args.security_type, data->args.pmf_mode);
     struct umac_ap_sta_data *sta_data = umac_sta_data_get_ap(stad);
+    sta_data->relay_capable = umac_relay_enabled(umacd);
     sta_data->last_active_ms = mmosal_get_time_ms();
 
     umac_keys_init(stad);
@@ -869,7 +932,8 @@ static void umac_ap_notify_sta_status_change(struct umac_sta_data *stad,
         data->args.sta_status_cb(&sta_status, data->args.sta_status_cb_arg);
     }
 
-    umac_relay_handle_ap_sta_state(stad, &sta_status);
+    struct umac_ap_sta_data *sta_data = umac_sta_data_get_ap(stad);
+    umac_relay_handle_ap_sta_state(stad, &sta_status, sta_data->relay_capable);
 }
 
 enum mmwlan_status umac_ap_update_sta(struct umac_data *umacd,
@@ -881,6 +945,14 @@ enum mmwlan_status umac_ap_update_sta(struct umac_data *umacd,
     struct umac_sta_data *stad = umac_ap_lookup_sta_by_addr(umacd, sta_info->mac_addr);
     if (stad == NULL)
     {
+        if (sta_info->sta_state < MORSE_STA_ASSOCIATED)
+        {
+            MMLOG_DBG("STA record for " MM_MAC_ADDR_FMT
+                      " not found. Ignoring request to set state %u\n",
+                      MM_MAC_ADDR_VAL(sta_info->mac_addr),
+                      sta_info->sta_state);
+            return MMWLAN_SUCCESS;
+        }
         MMLOG_ERR("STA record for " MM_MAC_ADDR_FMT " not found. Unable to set state %u\n",
                   MM_MAC_ADDR_VAL(sta_info->mac_addr),
                   sta_info->sta_state);
@@ -950,13 +1022,13 @@ static enum mmwlan_status umac_ap_remove_sta_record(struct umac_data *umacd,
     umac_datapath_stad_flush_txq(umacd, stad);
     ap_traffic_bitmap_clear_aid_bit(data->bitmap, aid);
 
-    mmosal_free(stad);
-
     if (update_required)
     {
         MMLOG_VRB("Invoke STA callback (remove)\n");
         umac_ap_notify_sta_status_change(stad, data, aid, mac_addr, MMWLAN_AP_STA_UNKNOWN);
     }
+
+    mmosal_free(stad);
 
 #if MMLOG_LEVEL >= MMLOG_LEVEL_VRB
     dump_sta_list(data);
@@ -1262,6 +1334,97 @@ enum mmwlan_status umac_ap_get_sta_status(struct umac_data *umacd,
     }
 
     return MMWLAN_SUCCESS;
+}
+
+void umac_ap_forward_frame(struct umac_data *umacd,
+                           const uint8_t *da,
+                           const uint8_t *sa,
+                           uint16_t llc_ethertype,
+                           uint8_t tid,
+                           uint16_t vif_id,
+                           const uint8_t *ra,
+                           struct mmpktview *rxbufview)
+{
+    if (ra != NULL)
+    {
+        MMLOG_VRB("Forwarding frame to DA " MM_MAC_ADDR_FMT " via " MM_MAC_ADDR_FMT
+                  " on VIF ID %u (rx tid=%u)\n",
+                  MM_MAC_ADDR_VAL(da),
+                  MM_MAC_ADDR_VAL(ra),
+                  vif_id,
+                  tid);
+    }
+    else
+    {
+        MMLOG_VRB("Forwarding frame to DA " MM_MAC_ADDR_FMT " directly on VIF ID %u (rx tid=%u)\n",
+                  MM_MAC_ADDR_VAL(da),
+                  vif_id,
+                  tid);
+    }
+
+    if (tid > MMWLAN_MAX_QOS_TID)
+    {
+        tid = MMWLAN_TX_DEFAULT_QOS_TID;
+    }
+
+    struct umac_8023_hdr *header_8023;
+    struct mmpkt *txbuf =
+        mmwlan_alloc_mmpkt_for_tx(sizeof(*header_8023) + mmpkt_get_data_length(rxbufview), tid);
+    if (txbuf == NULL)
+    {
+        MMLOG_WRN("Unable to allocate mmpkt for forwarding\n");
+        return;
+    }
+
+    struct mmpktview *txbufview = mmpkt_open(txbuf);
+
+    header_8023 = (struct umac_8023_hdr *)mmpkt_append(txbufview, sizeof(*header_8023));
+    umac_datapath_generate_8023_header(da, sa, llc_ethertype, header_8023);
+
+    mmpkt_append_data(txbufview, mmpkt_get_data_start(rxbufview), mmpkt_get_data_length(rxbufview));
+
+    mmpkt_close(&txbufview);
+
+    struct mmdrv_tx_metadata *tx_metadata = mmdrv_get_tx_metadata(txbuf);
+    tx_metadata->tid = tid;
+    tx_metadata->vif_id = vif_id;
+
+    umac_datapath_tx_frame(umacd, txbuf, ENCRYPTION_ENABLED, ra);
+}
+
+void umac_ap_bridge_data_frame(struct umac_sta_data *stad,
+                               uint8_t rx_tid,
+                               const struct dot11_data_hdr *data_hdr,
+                               uint16_t llc_ethertype,
+                               struct mmpktview **rxbufview)
+{
+    struct umac_data *umacd = umac_sta_data_get_umacd(stad);
+
+    const struct mmwlan_ap_args *ap_args = umac_ap_get_args(umacd);
+    if (ap_args == NULL || ap_args->client_isolation)
+    {
+        MMLOG_VRB("Client isolation enabled\n");
+        return;
+    }
+
+    const uint8_t *da = dot11_get_da(&data_hdr->base);
+    const uint8_t *sa = dot11_get_sa_data(data_hdr);
+    uint16_t vif_id = umac_interface_get_vif_id(umacd, UMAC_INTERFACE_AP);
+
+    if (umac_ap_lookup_sta_by_addr(umacd, da) == NULL)
+    {
+        return;
+    }
+    umac_ap_forward_frame(umacd, da, sa, llc_ethertype, rx_tid, vif_id, NULL, *rxbufview);
+
+    if (mm_mac_addr_is_multicast(da))
+    {
+        return;
+    }
+
+    struct mmpkt *rxpkt = mmpkt_from_view(*rxbufview);
+    mmpkt_close(rxbufview);
+    mmpkt_release(rxpkt);
 }
 
 void umac_ap_update_stad_last_active(struct umac_sta_data *stad, uint32_t activity_ms)

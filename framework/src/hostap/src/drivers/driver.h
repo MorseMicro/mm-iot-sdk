@@ -33,7 +33,7 @@
 enum morse_cmd_param_action;
 enum morse_cmd_param_id;
 struct morse_twt;
-#endif /* CONFIG_IEEE80211AH || MM_IOT */
+#endif /* CONFIG_DRIVER_NL80211_MORSE || MM_IOT */
 
 struct nan_subscribe_params;
 struct nan_publish_params;

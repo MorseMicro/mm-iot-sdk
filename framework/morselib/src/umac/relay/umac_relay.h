@@ -42,7 +42,8 @@ void umac_relay_process_data_frame(struct umac_sta_data *stad,
 void umac_relay_process_s1g_action_frame(struct umac_sta_data *stad, struct mmpktview *rxbufview);
 
 void umac_relay_handle_ap_sta_state(struct umac_sta_data *stad,
-                                    struct mmwlan_ap_sta_status *sta_status);
+                                    struct mmwlan_ap_sta_status *sta_status,
+                                    bool relay_capable);
 
 void umac_relay_handle_sta_state(struct umac_data *umacd, enum mmwlan_sta_state state);
 
@@ -66,6 +67,10 @@ void umac_relay_process_beacon_ies(struct umac_data *umacd, const uint8_t *ies, 
 enum mmwlan_relay_state umac_relay_get_state(struct umac_data *umacd);
 
 void umac_relay_do_status_update(struct umac_data *umacd, enum mmwlan_sta_state state);
+
+bool umac_relay_should_ignore_probe_req(struct umac_data *umacd, struct mmpktview *rxbufview);
+
+bool umac_relay_should_ignore_ndp_probe_req(struct umac_data *umacd);
 
 #else
 
@@ -134,10 +139,12 @@ static inline void umac_relay_process_s1g_action_frame(struct umac_sta_data *sta
 }
 
 static inline void umac_relay_handle_ap_sta_state(struct umac_sta_data *stad,
-                                                  struct mmwlan_ap_sta_status *sta_status)
+                                                  struct mmwlan_ap_sta_status *sta_status,
+                                                  bool relay_capable)
 {
     MM_UNUSED(stad);
     MM_UNUSED(sta_status);
+    MM_UNUSED(relay_capable);
 }
 
 static inline void umac_relay_handle_sta_state(struct umac_data *umacd, enum mmwlan_sta_state state)
@@ -210,5 +217,18 @@ static inline void umac_relay_do_status_update(struct umac_data *umacd, enum mmw
     MM_UNUSED(state);
 }
 
+static inline bool umac_relay_should_ignore_probe_req(struct umac_data *umacd,
+                                                      struct mmpktview *rxbufview)
+{
+    MM_UNUSED(umacd);
+    MM_UNUSED(rxbufview);
+    return false;
+}
+
+static inline bool umac_relay_should_ignore_ndp_probe_req(struct umac_data *umacd)
+{
+    MM_UNUSED(umacd);
+    return false;
+}
 #endif
 

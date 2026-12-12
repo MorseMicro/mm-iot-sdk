@@ -15,6 +15,7 @@
 #include "utils/eloop.h"
 #include "common/dpp.h"
 #include "common/gas.h"
+#include "common/ieee802_11_common.h"
 #include "common/wpa_ctrl.h"
 #include "crypto/random.h"
 #include "hostapd.h"
@@ -25,7 +26,7 @@
 #include "beacon.h"
 #include "dpp_hostapd.h"
 
-#if defined(CONFIG_IEEE80211AH)
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 #include "morse.h"
 #endif
 
@@ -51,6 +52,98 @@ static int hostapd_dpp_process_conf_obj(void *ctx,
 static const u8 broadcast[ETH_ALEN] = { 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
 
 
+static const char *hostapd_dpp_country(struct hostapd_data *hapd)
+{
+#ifdef CONFIG_IEEE80211AH
+	/* country is overwritten with "ZZ" for S1G; op_country holds the real one */
+	if (hapd->iconf->ieee80211ah)
+		return hapd->iconf->op_country;
+#endif /* CONFIG_IEEE80211AH */
+	return hapd->iconf->country;
+}
+
+
+static unsigned int hostapd_dpp_sess_freq_khz(unsigned int freq)
+{
+	return freq * 1000;
+}
+
+
+static unsigned int hostapd_dpp_tx_freq_khz(struct hostapd_data *hapd,
+					    const struct dpp_session *sess)
+{
+	if (sess && hapd->dpp_auth && sess == &hapd->dpp_auth->sess &&
+	    hapd->dpp_auth->curr_freq)
+		return hapd->dpp_auth->curr_freq * 1000 +
+			hapd->dpp_auth->curr_freq_offset;
+	if (sess && hapd->dpp_pkex && sess == &hapd->dpp_pkex->sess &&
+	    hapd->dpp_pkex->freq)
+		return hapd->dpp_pkex->freq * 1000 +
+			hapd->dpp_pkex->freq_offset;
+	if (sess && sess == &hapd->dpp_chirp_sess && hapd->dpp_chirp_freq)
+		return hapd->dpp_chirp_freq * 1000;
+	return hapd->iface->freq * 1000 + hapd->iface->freq_offset;
+}
+
+
+/* See dpp_session_resolve_frame(). */
+static struct dpp_session *
+hostapd_dpp_frame_sess(struct hostapd_data *hapd, const u8 *peer, u8 pa_type)
+{
+	struct hapd_interfaces *ifaces = hapd->iface->interfaces;
+	struct dpp_session *sessions[] = {
+		hapd->dpp_auth ? &hapd->dpp_auth->sess : NULL,
+		hapd->dpp_pkex ? &hapd->dpp_pkex->sess : NULL,
+		&hapd->dpp_handover_sess,
+		ifaces ? &ifaces->dpp_pb_sess : NULL,
+		&hapd->dpp_chirp_sess,
+	};
+
+	return dpp_session_resolve_frame(sessions, ARRAY_SIZE(sessions), peer,
+					 pa_type);
+}
+
+
+/* Is the PKEX in flight the one the push button flow set up? Called from the
+ * shared PKEX path, so it has to answer without CONFIG_DPP3 too.
+ */
+static bool hostapd_dpp_pkex_is_pb(struct hostapd_data *hapd)
+{
+#ifdef CONFIG_DPP3
+	struct hapd_interfaces *ifaces = hapd->iface->interfaces;
+
+	return ifaces && ifaces->dpp_pb_bi &&
+		hapd->dpp_pkex_bi == ifaces->dpp_pb_bi;
+#else /* CONFIG_DPP3 */
+	return false;
+#endif /* CONFIG_DPP3 */
+}
+
+
+#ifdef CONFIG_DPP3
+/* Get current PB session log (only one PB at a time).
+ */
+static struct dpp_session *
+hostapd_dpp_pb_sess(struct hostapd_data *hapd)
+{
+	struct hapd_interfaces *ifaces = hapd->iface->interfaces;
+
+	if (hapd->dpp_auth && hapd->dpp_auth->sess.active &&
+	    hapd->dpp_auth->sess.method == DPP_METHOD_PUSH_BUTTON)
+		return &hapd->dpp_auth->sess;
+	if (hapd->dpp_pkex && hapd->dpp_pkex->sess.active &&
+	    hapd->dpp_pkex->sess.method == DPP_METHOD_PUSH_BUTTON)
+		return &hapd->dpp_pkex->sess;
+	if (hapd->dpp_handover_sess.active &&
+	    hapd->dpp_handover_sess.method == DPP_METHOD_PUSH_BUTTON)
+		return &hapd->dpp_handover_sess;
+	if (ifaces && ifaces->dpp_pb_sess.active)
+		return &ifaces->dpp_pb_sess;
+	return NULL;
+}
+#endif /* CONFIG_DPP3 */
+
+
 /**
  * hostapd_dpp_qr_code - Parse and add DPP bootstrapping info from a QR Code
  * @hapd: Pointer to hostapd_data
@@ -71,9 +164,12 @@ int hostapd_dpp_qr_code(struct hostapd_data *hapd, const char *cmd)
 		wpa_printf(MSG_DEBUG,
 			   "DPP: Sending out pending authentication response");
 		wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-			" freq=%u type=%d",
+			" freq=%u chan=%d type=%d type_str=%s",
 			MAC2STR(auth->peer_mac_addr), auth->curr_freq,
-			DPP_PA_AUTHENTICATION_RESP);
+			ieee80211_freq_to_display_chan(auth->curr_freq, 0,
+						       hostapd_dpp_country(hapd)),
+			DPP_PA_AUTHENTICATION_RESP,
+			dpp_pa_frame_type_txt(DPP_PA_AUTHENTICATION_RESP));
 		hostapd_drv_send_action(hapd, auth->curr_freq, 0,
 					auth->peer_mac_addr,
 					wpabuf_head(hapd->dpp_auth->resp_msg),
@@ -180,12 +276,15 @@ static void hostapd_dpp_auth_resp_retry_timeout(void *eloop_ctx,
 	if (!auth || !auth->resp_msg)
 		return;
 
-	wpa_printf(MSG_DEBUG,
+	wpa_printf(MSG_INFO,
 		   "DPP: Retry Authentication Response after timeout");
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d",
+		" freq=%u chan=%d type=%d type_str=%s",
 		MAC2STR(auth->peer_mac_addr), auth->curr_freq,
-		DPP_PA_AUTHENTICATION_RESP);
+		ieee80211_freq_to_display_chan(auth->curr_freq, 0,
+					       hostapd_dpp_country(hapd)),
+		DPP_PA_AUTHENTICATION_RESP,
+		dpp_pa_frame_type_txt(DPP_PA_AUTHENTICATION_RESP));
 	hostapd_drv_send_action(hapd, auth->curr_freq, 500, auth->peer_mac_addr,
 				wpabuf_head(auth->resp_msg),
 				wpabuf_len(auth->resp_msg));
@@ -209,6 +308,8 @@ static void hostapd_dpp_auth_resp_retry(struct hostapd_data *hapd)
 		wpa_printf(MSG_INFO,
 			   "DPP: No confirm received from initiator - stopping exchange");
 		hostapd_drv_send_action_cancel_wait(hapd);
+		dpp_session_end(hapd->msg_ctx, &auth->sess,
+				DPP_RESULT_AUTH_NO_CONFIRM);
 		dpp_auth_deinit(hapd->dpp_auth);
 		hapd->dpp_auth = NULL;
 		return;
@@ -218,7 +319,7 @@ static void hostapd_dpp_auth_resp_retry(struct hostapd_data *hapd)
 		wait_time = hapd->dpp_resp_retry_time;
 	else
 		wait_time = 1000;
-	wpa_printf(MSG_DEBUG,
+	wpa_printf(MSG_INFO,
 		   "DPP: Schedule retransmission of Authentication Response frame in %u ms",
 		wait_time);
 	eloop_cancel_timeout(hostapd_dpp_auth_resp_retry_timeout, hapd, NULL);
@@ -261,7 +362,7 @@ static int hostapd_dpp_allow_ir(struct hostapd_data *hapd, unsigned int freq)
 }
 
 
-#if defined(CONFIG_IEEE80211AH)
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 static int hostapd_s1g_preferred_ht_announce_freq(struct hostapd_data *hapd)
 {
 	/* From '6.2.2 Generation of Channel List for Presence Announcement' in
@@ -287,7 +388,7 @@ static int hostapd_s1g_preferred_ht_announce_freq(struct hostapd_data *hapd)
 static int hostapd_dpp_pkex_next_channel(struct hostapd_data *hapd,
 					 struct dpp_pkex *pkex)
 {
-#if defined(CONFIG_IEEE80211AH)
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	int preferred_s1g_ht_freq = hostapd_s1g_preferred_ht_announce_freq(hapd);
 
 	if (preferred_s1g_ht_freq <= 0 || pkex->freq == (unsigned int) preferred_s1g_ht_freq)
@@ -419,6 +520,9 @@ static int hostapd_dpp_pkex_init(struct hostapd_data *hapd,
 	bool v2 = ver != PKEX_VER_ONLY_1;
 
 	wpa_printf(MSG_DEBUG, "DPP: Initiating PKEXv%d", v2 ? 2 : 1);
+	if (hapd->dpp_pkex)
+		dpp_session_end(hapd->msg_ctx, &hapd->dpp_pkex->sess,
+				DPP_RESULT_REPLACED_BY_PKEX);
 	dpp_pkex_free(hapd->dpp_pkex);
 	hapd->dpp_pkex = NULL;
 	pkex = dpp_pkex_init(hapd->msg_ctx, hapd->dpp_pkex_bi, hapd->own_addr,
@@ -427,6 +531,14 @@ static int hostapd_dpp_pkex_init(struct hostapd_data *hapd,
 	if (!pkex)
 		return -1;
 	pkex->forced_ver = ver != PKEX_VER_AUTO;
+	/* Always a new session: the push button flow initiates its PKEX in
+	 * hostapd_dpp_pb_pkex_init(), never here. */
+	dpp_session_begin(hapd->msg_ctx, &pkex->sess, DPP_METHOD_PKEX,
+			  DPP_ROLE_CONFIGURATOR);
+	dpp_session_progress(&pkex->sess, DPP_STAGE_PKEX_EXCHANGE);
+	if (hapd->dpp_pkex_bi)
+		dpp_session_note_bootstrap_id_own(&pkex->sess,
+						  hapd->dpp_pkex_bi->id);
 
 	if (ipaddr) {
 #ifdef CONFIG_DPP2
@@ -445,14 +557,18 @@ static int hostapd_dpp_pkex_init(struct hostapd_data *hapd,
 	pkex->freq = 2437;
 	if (!hostapd_dpp_allow_ir(hapd, pkex->freq)) {
 		if (hostapd_dpp_pkex_next_channel(hapd, pkex) < 0) {
-			wpa_printf(MSG_DEBUG, "DPP: Could not initiate (no channels to try)");
+			wpa_printf(MSG_INFO, "DPP: Could not initiate (no channels to try)");
 			return -1;
 		}
 	}
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d", MAC2STR(broadcast), pkex->freq,
+		" freq=%u chan=%d type=%d type_str=%s", MAC2STR(broadcast), pkex->freq,
+		ieee80211_freq_to_display_chan(pkex->freq, 0,
+					       hostapd_dpp_country(hapd)),
 		v2 ? DPP_PA_PKEX_EXCHANGE_REQ :
-		DPP_PA_PKEX_V1_EXCHANGE_REQ);
+		DPP_PA_PKEX_V1_EXCHANGE_REQ,
+		dpp_pa_frame_type_txt(v2 ? DPP_PA_PKEX_EXCHANGE_REQ :
+				      DPP_PA_PKEX_V1_EXCHANGE_REQ));
 	hostapd_drv_send_action(hapd, pkex->freq, 0, broadcast,
 				wpabuf_head(msg), wpabuf_len(msg));
 	pkex->exch_req_wait_time = wait_time;
@@ -475,7 +591,7 @@ static void hostapd_dpp_pkex_retry_timeout(void *eloop_ctx, void *timeout_ctx)
 		if (hostapd_dpp_pkex_next_channel(hapd, pkex) < 0) {
 #ifdef CONFIG_DPP3
 			if (pkex->v2 && !pkex->forced_ver) {
-				wpa_printf(MSG_DEBUG,
+				wpa_printf(MSG_INFO,
 					   "DPP: Fall back to PKEXv1");
 				hostapd_dpp_pkex_init(hapd, PKEX_VER_ONLY_1,
 						      NULL, 0);
@@ -484,6 +600,8 @@ static void hostapd_dpp_pkex_retry_timeout(void *eloop_ctx, void *timeout_ctx)
 #endif /* CONFIG_DPP3 */
 			wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_FAIL
 				"No response from PKEX peer");
+			dpp_session_end(hapd->msg_ctx, &pkex->sess,
+					DPP_RESULT_PKEX_NO_RESPONSE);
 			dpp_pkex_free(pkex);
 			hapd->dpp_pkex = NULL;
 			return;
@@ -494,7 +612,7 @@ static void hostapd_dpp_pkex_retry_timeout(void *eloop_ctx, void *timeout_ctx)
 
 	if (pkex->exchange_done) {
 		pkex->commit_reveal_tries++;
-		wpa_printf(MSG_DEBUG, "DPP: Retransmit PKEX Commit-Reveal Request (try %d)",
+		wpa_printf(MSG_INFO, "DPP: Retransmit PKEX Commit-Reveal Request (try %d)",
 			   pkex->commit_reveal_tries);
 		hostapd_drv_send_action(hapd, pkex->freq, 0, pkex->peer_mac,
 					wpabuf_head(pkex->commit_reveal_req),
@@ -507,13 +625,17 @@ static void hostapd_dpp_pkex_retry_timeout(void *eloop_ctx, void *timeout_ctx)
 		dst = pkex->peer_mac;
 	else
 		dst = broadcast;
-	wpa_printf(MSG_DEBUG, "DPP: Retransmit PKEX Exchange Request (try %u)",
+	wpa_printf(MSG_INFO, "DPP: Retransmit PKEX Exchange Request (try %u)",
 		   pkex->exch_req_tries);
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d",
+		" freq=%u chan=%d type=%d type_str=%s",
 		MAC2STR(dst), pkex->freq,
+		ieee80211_freq_to_display_chan(pkex->freq, 0,
+					       hostapd_dpp_country(hapd)),
 		pkex->v2 ? DPP_PA_PKEX_EXCHANGE_REQ :
-		DPP_PA_PKEX_V1_EXCHANGE_REQ);
+		DPP_PA_PKEX_V1_EXCHANGE_REQ,
+		dpp_pa_frame_type_txt(pkex->v2 ? DPP_PA_PKEX_EXCHANGE_REQ :
+				      DPP_PA_PKEX_V1_EXCHANGE_REQ));
 	hostapd_drv_send_action(hapd, pkex->freq, pkex->exch_req_wait_time,
 				dst, wpabuf_head(pkex->exchange_req),
 				wpabuf_len(pkex->exchange_req));
@@ -530,6 +652,8 @@ static void hostapd_dpp_pkex_tx_status(struct hostapd_data *hapd, const u8 *dst,
 			   "DPP: Terminate PKEX exchange due to an earlier error");
 		if (pkex->t > pkex->own_bi->pkex_t)
 			pkex->own_bi->pkex_t = pkex->t;
+		dpp_session_end(hapd->msg_ctx, &pkex->sess,
+				DPP_RESULT_PKEX_CODE_MISMATCH);
 		dpp_pkex_free(pkex);
 		hapd->dpp_pkex = NULL;
 		return;
@@ -558,11 +682,18 @@ void hostapd_dpp_tx_status(struct hostapd_data *hapd, const u8 *dst,
 			   const u8 *data, size_t data_len, int ok)
 {
 	struct dpp_authentication *auth = hapd->dpp_auth;
+	struct dpp_session *sess;
+	u8 pa_type = data_len >= 2 ? data[1] : 0xff;
 
 	wpa_printf(MSG_DEBUG, "DPP: TX status: dst=" MACSTR " ok=%d",
 		   MAC2STR(dst), ok);
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX_STATUS "dst=" MACSTR
 		" result=%s", MAC2STR(dst), ok ? "SUCCESS" : "FAILED");
+
+	sess = hostapd_dpp_frame_sess(hapd, dst, pa_type);
+	dpp_session_note_tx(sess, dst, hostapd_dpp_tx_freq_khz(hapd, sess),
+			     ok ? DPP_TX_ACKED : DPP_TX_NO_ACK,
+			     hostapd_dpp_country(hapd));
 
 	if (!hapd->dpp_auth) {
 		if (hapd->dpp_pkex) {
@@ -579,6 +710,7 @@ void hostapd_dpp_tx_status(struct hostapd_data *hapd, const u8 *dst,
 	if (auth->connect_on_tx_status) {
 		wpa_printf(MSG_DEBUG,
 			   "DPP: Complete exchange on configuration result");
+		dpp_session_end(hapd->msg_ctx, &auth->sess, DPP_RESULT_SUCCESS);
 		dpp_auth_deinit(hapd->dpp_auth);
 		hapd->dpp_auth = NULL;
 		return;
@@ -600,6 +732,8 @@ void hostapd_dpp_tx_status(struct hostapd_data *hapd, const u8 *dst,
 				     hapd, NULL);
 #endif /* CONFIG_DPP2 */
 		hostapd_drv_send_action_cancel_wait(hapd);
+		dpp_session_end(hapd->msg_ctx, &auth->sess,
+				dpp_session_stall_reason(&auth->sess));
 		dpp_auth_deinit(hapd->dpp_auth);
 		hapd->dpp_auth = NULL;
 		return;
@@ -616,7 +750,7 @@ void hostapd_dpp_tx_status(struct hostapd_data *hapd, const u8 *dst,
 	}
 
 	if (!is_broadcast_ether_addr(dst) && !ok) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Unicast DPP Action frame was not ACKed");
 		if (auth->waiting_auth_resp) {
 			/* In case of DPP Authentication Request frame, move to
@@ -697,6 +831,8 @@ static void hostapd_dpp_reply_wait_timeout(void *eloop_ctx, void *timeout_ctx)
 		wpa_printf(MSG_INFO,
 			   "DPP: No response received from responder - stopping initiation attempt");
 		wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_AUTH_INIT_FAILED);
+		dpp_session_end(hapd->msg_ctx, &auth->sess,
+				DPP_RESULT_AUTH_NO_RESPONSE);
 		hostapd_drv_send_action_cancel_wait(hapd);
 		hostapd_dpp_listen_stop(hapd);
 		dpp_auth_deinit(auth);
@@ -708,7 +844,7 @@ static void hostapd_dpp_reply_wait_timeout(void *eloop_ctx, void *timeout_ctx)
 		/* Authentication Request frame was not ACK'ed and no reply
 		 * was receiving within five seconds.
 		 */
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Continue Initiator channel iteration");
 		hostapd_drv_send_action_cancel_wait(hapd);
 		hostapd_dpp_listen_stop(hapd);
@@ -757,6 +893,7 @@ static void hostapd_dpp_auth_conf_wait_timeout(void *eloop_ctx,
 		   "DPP: Terminate authentication exchange due to Auth Confirm timeout");
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_FAIL
 		"No Auth Confirm received");
+	dpp_session_end(hapd->msg_ctx, &auth->sess, DPP_RESULT_AUTH_NO_CONFIRM);
 	hostapd_drv_send_action_cancel_wait(hapd);
 	dpp_auth_deinit(auth);
 	hapd->dpp_auth = NULL;
@@ -787,7 +924,7 @@ static void hostapd_dpp_init_timeout(void *eloop_ctx, void *timeout_ctx)
 
 	if (!hapd->dpp_auth)
 		return;
-	wpa_printf(MSG_DEBUG, "DPP: Retry initiation after timeout");
+	wpa_printf(MSG_INFO, "DPP: Retry initiation after timeout");
 	hostapd_dpp_auth_init_next(hapd);
 }
 
@@ -816,6 +953,8 @@ static int hostapd_dpp_auth_init_next(struct hostapd_data *hapd)
 				   "DPP: No response received from responder - stopping initiation attempt");
 			wpa_msg(hapd->msg_ctx, MSG_INFO,
 				DPP_EVENT_AUTH_INIT_FAILED);
+			dpp_session_end(hapd->msg_ctx, &auth->sess,
+					DPP_RESULT_AUTH_INIT_FAILED);
 			eloop_cancel_timeout(hostapd_dpp_reply_wait_timeout,
 					     hapd, NULL);
 			hostapd_drv_send_action_cancel_wait(hapd);
@@ -836,7 +975,7 @@ static int hostapd_dpp_auth_init_next(struct hostapd_data *hapd)
 			wait_time = 0;
 		else
 			wait_time -= used;
-		wpa_printf(MSG_DEBUG, "DPP: Next init attempt in %u ms",
+		wpa_printf(MSG_INFO, "DPP: Next init attempt in %u ms",
 			   wait_time);
 		eloop_register_timeout(wait_time / 1000,
 				       (wait_time % 1000) * 1000,
@@ -870,8 +1009,11 @@ static int hostapd_dpp_auth_init_next(struct hostapd_data *hapd)
 			   freq, auth->neg_freq);
 	}
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d",
-		MAC2STR(dst), freq, DPP_PA_AUTHENTICATION_REQ);
+		" freq=%u chan=%d type=%d type_str=%s",
+		MAC2STR(dst), freq,
+		ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+		DPP_PA_AUTHENTICATION_REQ,
+		dpp_pa_frame_type_txt(DPP_PA_AUTHENTICATION_REQ));
 	auth->auth_req_ack = 0;
 	os_get_reltime(&hapd->dpp_last_init);
 	return hostapd_drv_send_action(hapd, freq, wait_time,
@@ -891,6 +1033,12 @@ static int hostapd_dpp_process_conf_obj(void *ctx,
 	for (i = 0; i < auth->num_conf_obj; i++)
 		hostapd_dpp_handle_config_obj(hapd, auth,
 					      &auth->conf_obj[i]);
+
+	/* Over TCP there is no transmit status for the Configuration Result
+	 * frame, so this is the last point at which the outcome can be
+	 * reported. */
+	dpp_session_progress(&auth->sess, DPP_STAGE_CONF_DONE);
+	dpp_session_end(hapd->msg_ctx, &auth->sess, DPP_RESULT_SUCCESS);
 
 	return 0;
 }
@@ -1001,6 +1149,8 @@ int hostapd_dpp_auth_init(struct hostapd_data *hapd, const char *cmd)
 				     hapd, NULL);
 #endif /* CONFIG_DPP2 */
 		hostapd_drv_send_action_cancel_wait(hapd);
+		dpp_session_end(hapd->msg_ctx, &hapd->dpp_auth->sess,
+				DPP_RESULT_REPLACED_BY_AUTH);
 		dpp_auth_deinit(hapd->dpp_auth);
 	}
 
@@ -1020,6 +1170,18 @@ int hostapd_dpp_auth_init(struct hostapd_data *hapd, const char *cmd)
 
 	if (!is_zero_ether_addr(peer_bi->mac_addr))
 		os_memcpy(auth->peer_mac_addr, peer_bi->mac_addr, ETH_ALEN);
+
+	if (!dpp_session_adopt(hapd->msg_ctx, &auth->sess,
+			       &hapd->dpp_handover_sess, auth->peer_mac_addr))
+		dpp_session_begin(hapd->msg_ctx, &auth->sess,
+				  tcp ? DPP_METHOD_TCP :
+				  dpp_bootstrap_session_method(peer_bi),
+				  auth->configurator ? DPP_ROLE_CONFIGURATOR :
+				  DPP_ROLE_ENROLLEE);
+	dpp_session_note_peer(&auth->sess, auth->peer_mac_addr);
+	dpp_session_note_bootstrap_id_peer(&auth->sess, peer_bi->id);
+	if (own_bi)
+		dpp_session_note_bootstrap_id_own(&auth->sess, own_bi->id);
 
 #ifdef CONFIG_DPP2
 	if (tcp)
@@ -1097,6 +1259,26 @@ hostapd_dpp_relay_needs_controller(struct hostapd_data *hapd, const u8 *src,
 #endif /* CONFIG_DPP2 */
 
 
+/* Ends whichever of dpp_handover_sess / dpp_chirp_sess this peer's frame
+ * actually belongs to (bound to this peer, or still unbound), if any.
+ * Used when giving up on an incoming Authentication Request so that a
+ * pending PKEX/chirp outcome that led up to it is not left unreported.
+ */
+static void hostapd_dpp_end_pending_sess(struct hostapd_data *hapd,
+					 const u8 *peer,
+					 enum dpp_result result)
+{
+	struct dpp_session tmp;
+
+	os_memset(&tmp, 0, sizeof(tmp));
+	if (dpp_session_adopt(hapd->msg_ctx, &tmp, &hapd->dpp_handover_sess,
+			      peer) ||
+	    dpp_session_adopt(hapd->msg_ctx, &tmp, &hapd->dpp_chirp_sess,
+			      peer))
+		dpp_session_end(hapd->msg_ctx, &tmp, result);
+}
+
+
 static void hostapd_dpp_rx_auth_req(struct hostapd_data *hapd, const u8 *src,
 				    const u8 *hdr, const u8 *buf, size_t len,
 				    unsigned int freq)
@@ -1159,6 +1341,8 @@ static void hostapd_dpp_rx_auth_req(struct hostapd_data *hapd, const u8 *src,
 		if (!peer_bi || peer_bi->type != DPP_BOOTSTRAP_PKEX) {
 			wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_FAIL
 				"No matching peer bootstrapping key found for PKEX - ignore message");
+			hostapd_dpp_end_pending_sess(hapd, src,
+						     DPP_RESULT_PKEX_CODE_MISMATCH);
 			return;
 		}
 
@@ -1166,6 +1350,8 @@ static void hostapd_dpp_rx_auth_req(struct hostapd_data *hapd, const u8 *src,
 			      SHA256_MAC_LEN) != 0) {
 			wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_FAIL
 				"Mismatching peer PKEX bootstrapping key - ignore message");
+			hostapd_dpp_end_pending_sess(hapd, src,
+						     DPP_RESULT_PKEX_CODE_MISMATCH);
 			return;
 		}
 	}
@@ -1173,6 +1359,7 @@ static void hostapd_dpp_rx_auth_req(struct hostapd_data *hapd, const u8 *src,
 	if (hapd->dpp_auth) {
 		wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_FAIL
 			"Already in DPP authentication exchange - ignore new one");
+		hostapd_dpp_end_pending_sess(hapd, src, DPP_RESULT_ABORTED);
 		return;
 	}
 
@@ -1180,9 +1367,11 @@ static void hostapd_dpp_rx_auth_req(struct hostapd_data *hapd, const u8 *src,
 	hapd->dpp_auth = dpp_auth_req_rx(hapd->iface->interfaces->dpp,
 					 hapd->msg_ctx, hapd->dpp_allowed_roles,
 					 hapd->dpp_qr_mutual,
-					 peer_bi, own_bi, freq, hdr, buf, len);
+					 peer_bi, own_bi, freq, 0, hdr, buf, len);
 	if (!hapd->dpp_auth) {
-		wpa_printf(MSG_DEBUG, "DPP: No response generated");
+		wpa_printf(MSG_INFO, "DPP: No response generated");
+		hostapd_dpp_end_pending_sess(hapd, src,
+					     DPP_RESULT_AUTH_INIT_FAILED);
 		return;
 	}
 	hostapd_dpp_set_testing_options(hapd, hapd->dpp_auth);
@@ -1190,14 +1379,34 @@ static void hostapd_dpp_rx_auth_req(struct hostapd_data *hapd, const u8 *src,
 				 hapd->dpp_configurator_params) < 0) {
 		dpp_auth_deinit(hapd->dpp_auth);
 		hapd->dpp_auth = NULL;
+		hostapd_dpp_end_pending_sess(hapd, src,
+					     DPP_RESULT_AUTH_INIT_FAILED);
 		return;
 	}
 	os_memcpy(hapd->dpp_auth->peer_mac_addr, src, ETH_ALEN);
 
+	if (!dpp_session_adopt(hapd->msg_ctx, &hapd->dpp_auth->sess,
+			       &hapd->dpp_handover_sess, src) &&
+	    !dpp_session_adopt(hapd->msg_ctx, &hapd->dpp_auth->sess,
+			       &hapd->dpp_chirp_sess, src))
+		dpp_session_begin(hapd->msg_ctx, &hapd->dpp_auth->sess,
+				  dpp_bootstrap_session_method(own_bi),
+				  hapd->dpp_auth->configurator ?
+				  DPP_ROLE_CONFIGURATOR : DPP_ROLE_ENROLLEE);
+	dpp_session_note_peer(&hapd->dpp_auth->sess, src);
+	dpp_session_note_bootstrap_id_own(&hapd->dpp_auth->sess, own_bi->id);
+	if (peer_bi)
+		dpp_session_note_bootstrap_id_peer(&hapd->dpp_auth->sess,
+						   peer_bi->id);
+	dpp_session_progress(&hapd->dpp_auth->sess, DPP_STAGE_AUTH_REQ);
+
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d",
+		" freq=%u chan=%d type=%d type_str=%s",
 		MAC2STR(src), hapd->dpp_auth->curr_freq,
-		DPP_PA_AUTHENTICATION_RESP);
+		ieee80211_freq_to_display_chan(hapd->dpp_auth->curr_freq, 0,
+					       hostapd_dpp_country(hapd)),
+		DPP_PA_AUTHENTICATION_RESP,
+		dpp_pa_frame_type_txt(DPP_PA_AUTHENTICATION_RESP));
 	hostapd_drv_send_action(hapd, hapd->dpp_auth->curr_freq, 0,
 				src, wpabuf_head(hapd->dpp_auth->resp_msg),
 				wpabuf_len(hapd->dpp_auth->resp_msg));
@@ -1331,7 +1540,7 @@ static void hostapd_dpp_gas_resp_cb(void *ctx, const u8 *addr, u8 dialog_token,
 	int res;
 
 	if (!auth || !auth->auth_success) {
-		wpa_printf(MSG_DEBUG, "DPP: No matching exchange in progress");
+		wpa_printf(MSG_INFO, "DPP: No matching exchange in progress");
 		return;
 	}
 	if (result != GAS_QUERY_AP_SUCCESS ||
@@ -1385,8 +1594,14 @@ static void hostapd_dpp_gas_resp_cb(void *ctx, const u8 *addr, u8 dialog_token,
 	}
 #endif /* CONFIG_TESTING_OPTIONS */
 fail:
-	if (status != DPP_STATUS_OK)
+	if (status != DPP_STATUS_OK) {
 		wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_CONF_FAILED);
+		dpp_session_end(hapd->msg_ctx, &auth->sess,
+				DPP_RESULT_CONF_STATUS_ERROR);
+	} else {
+		/* Only DPP Configuration Result frame to go. */
+		dpp_session_progress(&auth->sess, DPP_STAGE_CONF_DONE);
+	}
 #ifdef CONFIG_DPP2
 	if (auth->peer_version >= 2 &&
 	    auth->conf_resp_status == DPP_STATUS_OK) {
@@ -1394,13 +1609,19 @@ fail:
 
 		wpa_printf(MSG_DEBUG, "DPP: Send DPP Configuration Result");
 		msg = dpp_build_conf_result(auth, status);
-		if (!msg)
+		if (!msg) {
+			dpp_session_end(hapd->msg_ctx, &auth->sess,
+					DPP_RESULT_CONF_SEND_FAILED);
 			goto fail2;
+		}
 
 		wpa_msg(hapd->msg_ctx, MSG_INFO,
-			DPP_EVENT_TX "dst=" MACSTR " freq=%u type=%d",
+			DPP_EVENT_TX "dst=" MACSTR " freq=%u chan=%d type=%d type_str=%s",
 			MAC2STR(addr), auth->curr_freq,
-			DPP_PA_CONFIGURATION_RESULT);
+			ieee80211_freq_to_display_chan(auth->curr_freq, 0,
+						       hostapd_dpp_country(hapd)),
+			DPP_PA_CONFIGURATION_RESULT,
+			dpp_pa_frame_type_txt(DPP_PA_CONFIGURATION_RESULT));
 		hostapd_drv_send_action(hapd, auth->curr_freq, 0,
 					addr, wpabuf_head(msg),
 					wpabuf_len(msg));
@@ -1412,6 +1633,8 @@ fail:
 	}
 fail2:
 #endif /* CONFIG_DPP2 */
+	/* No Configuration Result frame is sent, so the exchange ends here. */
+	dpp_session_end(hapd->msg_ctx, &auth->sess, DPP_RESULT_SUCCESS);
 	dpp_auth_deinit(hapd->dpp_auth);
 	hapd->dpp_auth = NULL;
 }
@@ -1429,7 +1652,7 @@ static void hostapd_dpp_start_gas_client(struct hostapd_data *hapd)
 					hapd->conf->dpp_extra_conf_req_name,
 					hapd->conf->dpp_extra_conf_req_value);
 	if (!buf) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No configuration request data available");
 		return;
 	}
@@ -1440,7 +1663,7 @@ static void hostapd_dpp_start_gas_client(struct hostapd_data *hapd)
 	res = gas_query_ap_req(hapd->gas, auth->peer_mac_addr, auth->curr_freq,
 			       buf, hostapd_dpp_gas_resp_cb, hapd);
 	if (res < 0) {
-		wpa_msg(hapd->msg_ctx, MSG_DEBUG,
+		wpa_msg(hapd->msg_ctx, MSG_INFO,
 			"GAS: Failed to send Query Request");
 		wpabuf_free(buf);
 	} else {
@@ -1460,6 +1683,7 @@ static void hostapd_gas_req_wait(void *eloop_ctx, void *timeout_ctx)
 
 	wpa_printf(MSG_DEBUG, "DPP: Timeout while waiting for Config Request");
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_CONF_FAILED);
+	dpp_session_end(hapd->msg_ctx, &auth->sess, DPP_RESULT_CONF_TIMEOUT);
 	dpp_auth_deinit(auth);
 	hapd->dpp_auth = NULL;
 }
@@ -1500,14 +1724,14 @@ static void hostapd_dpp_rx_auth_resp(struct hostapd_data *hapd, const u8 *src,
 		   MAC2STR(src));
 
 	if (!auth) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No DPP Authentication in progress - drop");
 		return;
 	}
 
 	if (!is_zero_ether_addr(auth->peer_mac_addr) &&
 	    !ether_addr_equal(src, auth->peer_mac_addr)) {
-		wpa_printf(MSG_DEBUG, "DPP: MAC address mismatch (expected "
+		wpa_printf(MSG_INFO, "DPP: MAC address mismatch (expected "
 			   MACSTR ") - drop", MAC2STR(auth->peer_mac_addr));
 		return;
 	}
@@ -1527,14 +1751,17 @@ static void hostapd_dpp_rx_auth_resp(struct hostapd_data *hapd, const u8 *src,
 			wpa_printf(MSG_DEBUG, "DPP: Wait for full response");
 			return;
 		}
-		wpa_printf(MSG_DEBUG, "DPP: No confirm generated");
+		wpa_printf(MSG_INFO, "DPP: No confirm generated");
 		return;
 	}
 	os_memcpy(auth->peer_mac_addr, src, ETH_ALEN);
 
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d", MAC2STR(src), auth->curr_freq,
-		DPP_PA_AUTHENTICATION_CONF);
+		" freq=%u chan=%d type=%d type_str=%s", MAC2STR(src), auth->curr_freq,
+		ieee80211_freq_to_display_chan(auth->curr_freq, 0,
+					       hostapd_dpp_country(hapd)),
+		DPP_PA_AUTHENTICATION_CONF,
+		dpp_pa_frame_type_txt(DPP_PA_AUTHENTICATION_CONF));
 	hostapd_drv_send_action(hapd, auth->curr_freq, 0, src,
 				wpabuf_head(msg), wpabuf_len(msg));
 	wpabuf_free(msg);
@@ -1551,19 +1778,19 @@ static void hostapd_dpp_rx_auth_conf(struct hostapd_data *hapd, const u8 *src,
 		   MAC2STR(src));
 
 	if (!auth) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No DPP Authentication in progress - drop");
 		return;
 	}
 
 	if (!ether_addr_equal(src, auth->peer_mac_addr)) {
-		wpa_printf(MSG_DEBUG, "DPP: MAC address mismatch (expected "
+		wpa_printf(MSG_INFO, "DPP: MAC address mismatch (expected "
 			   MACSTR ") - drop", MAC2STR(auth->peer_mac_addr));
 		return;
 	}
 
 	if (dpp_auth_conf_rx(auth, hdr, buf, len) < 0) {
-		wpa_printf(MSG_DEBUG, "DPP: Authentication failed");
+		wpa_printf(MSG_INFO, "DPP: Authentication failed");
 		return;
 	}
 
@@ -1585,6 +1812,8 @@ static void hostapd_dpp_config_result_wait_timeout(void *eloop_ctx,
 	wpa_printf(MSG_DEBUG,
 		   "DPP: Timeout while waiting for Configuration Result");
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_CONF_FAILED);
+	dpp_session_end(hapd->msg_ctx, &auth->sess,
+			DPP_RESULT_CONF_RESULT_TIMEOUT);
 	dpp_auth_deinit(auth);
 	hapd->dpp_auth = NULL;
 }
@@ -1603,6 +1832,8 @@ static void hostapd_dpp_conn_status_result_wait_timeout(void *eloop_ctx,
 		   "DPP: Timeout while waiting for Connection Status Result");
 	wpa_msg(hapd->msg_ctx, MSG_INFO,
 		DPP_EVENT_CONN_STATUS_RESULT "timeout");
+	dpp_session_end(hapd->msg_ctx, &auth->sess,
+			DPP_RESULT_NET_INTRO_FAILED);
 	dpp_auth_deinit(auth);
 	hapd->dpp_auth = NULL;
 }
@@ -1652,21 +1883,18 @@ static void hostapd_dpp_rx_conf_result(struct hostapd_data *hapd, const u8 *src,
 {
 	struct dpp_authentication *auth = hapd->dpp_auth;
 	enum dpp_status_error status;
-#ifdef CONFIG_DPP3
-	struct hapd_interfaces *ifaces = hapd->iface->interfaces;
-#endif /* CONFIG_DPP3 */
 
 	wpa_printf(MSG_DEBUG, "DPP: Configuration Result from " MACSTR,
 		   MAC2STR(src));
 
 	if (!auth || !auth->waiting_conf_result) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No DPP Configuration waiting for result - drop");
 		return;
 	}
 
 	if (!ether_addr_equal(src, auth->peer_mac_addr)) {
-		wpa_printf(MSG_DEBUG, "DPP: MAC address mismatch (expected "
+		wpa_printf(MSG_INFO, "DPP: MAC address mismatch (expected "
 			   MACSTR ") - drop", MAC2STR(auth->peer_mac_addr));
 		return;
 	}
@@ -1691,24 +1919,22 @@ static void hostapd_dpp_rx_conf_result(struct hostapd_data *hapd, const u8 *src,
 	}
 	hostapd_drv_send_action_cancel_wait(hapd);
 	hostapd_dpp_listen_stop(hapd);
-	if (status == DPP_STATUS_OK)
+	if (status == DPP_STATUS_OK) {
 		wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_CONF_SENT
 			"conf_status=%d", auth->conf_resp_status);
-	else
+		dpp_session_end(hapd->msg_ctx, &auth->sess, DPP_RESULT_SUCCESS);
+	} else {
 		wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_CONF_FAILED);
+		dpp_session_end(hapd->msg_ctx, &auth->sess,
+				DPP_RESULT_CONF_REJECTED);
+	}
+
 	dpp_auth_deinit(auth);
 	hapd->dpp_auth = NULL;
 	eloop_cancel_timeout(hostapd_dpp_config_result_wait_timeout, hapd,
 			     NULL);
 #ifdef CONFIG_DPP3
-	if (!ifaces->dpp_pb_result_indicated && hostapd_dpp_pb_active(hapd)) {
-		if (status == DPP_STATUS_OK)
-			wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_PB_RESULT
-				"success");
-		else
-			wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_PB_RESULT
-				"no-configuration-available");
-		ifaces->dpp_pb_result_indicated = true;
+	if (hostapd_dpp_pb_active(hapd)) {
 		if (status == DPP_STATUS_OK)
 			hostapd_dpp_remove_pb_hash(hapd);
 		hostapd_dpp_push_button_stop(hapd);
@@ -1730,7 +1956,7 @@ static void hostapd_dpp_rx_conn_status_result(struct hostapd_data *hapd,
 	wpa_printf(MSG_DEBUG, "DPP: Connection Status Result");
 
 	if (!auth || !auth->waiting_conn_status_result) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No DPP Configuration waiting for connection status result - drop");
 		return;
 	}
@@ -1744,6 +1970,11 @@ static void hostapd_dpp_rx_conn_status_result(struct hostapd_data *hapd,
 	os_free(channel_list);
 	hostapd_drv_send_action_cancel_wait(hapd);
 	hostapd_dpp_listen_stop(hapd);
+	if (status == DPP_STATUS_OK)
+		dpp_session_end(hapd->msg_ctx, &auth->sess, DPP_RESULT_SUCCESS);
+	else
+		dpp_session_end(hapd->msg_ctx, &auth->sess,
+				DPP_RESULT_COULD_NOT_CONNECT);
 	dpp_auth_deinit(auth);
 	hapd->dpp_auth = NULL;
 	eloop_cancel_timeout(hostapd_dpp_conn_status_result_wait_timeout,
@@ -1783,7 +2014,7 @@ hostapd_dpp_rx_presence_announcement(struct hostapd_data *hapd, const u8 *src,
 					src, hdr, buf, len, freq, NULL,
 					r_bootstrap, hapd) == 0)
 			return;
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No matching bootstrapping information found");
 		hostapd_dpp_relay_needs_controller(
 			hapd, src, DPP_PA_PRESENCE_ANNOUNCEMENT);
@@ -1791,7 +2022,7 @@ hostapd_dpp_rx_presence_announcement(struct hostapd_data *hapd, const u8 *src,
 	}
 
 	if (hapd->dpp_auth) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Ignore Presence Announcement during ongoing Authentication");
 		return;
 	}
@@ -1819,8 +2050,15 @@ hostapd_dpp_rx_presence_announcement(struct hostapd_data *hapd, const u8 *src,
 	 * MAC address information from the bootstrapping information. */
 	os_memcpy(auth->peer_mac_addr, src, ETH_ALEN);
 
+	dpp_session_begin(hapd->msg_ctx, &auth->sess, DPP_METHOD_CHIRP,
+			  DPP_ROLE_CONFIGURATOR);
+	dpp_session_note_peer(&auth->sess, src);
+	dpp_session_note_bootstrap_id_peer(&auth->sess, peer_bi->id);
+
 	hapd->dpp_auth = auth;
 	if (hostapd_dpp_auth_init_next(hapd) < 0) {
+		dpp_session_end(hapd->msg_ctx, &auth->sess,
+				DPP_RESULT_AUTH_INIT_FAILED);
 		dpp_auth_deinit(hapd->dpp_auth);
 		hapd->dpp_auth = NULL;
 	}
@@ -1838,6 +2076,8 @@ static void hostapd_dpp_reconfig_reply_wait_timeout(void *eloop_ctx,
 
 	wpa_printf(MSG_DEBUG, "DPP: Reconfig Reply wait timeout");
 	hostapd_dpp_listen_stop(hapd);
+	dpp_session_end(hapd->msg_ctx, &auth->sess,
+			DPP_RESULT_AUTH_NO_RESPONSE);
 	dpp_auth_deinit(auth);
 	hapd->dpp_auth = NULL;
 }
@@ -1856,7 +2096,7 @@ hostapd_dpp_rx_reconfig_announcement(struct hostapd_data *hapd, const u8 *src,
 	u16 group;
 
 	if (hapd->dpp_auth) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Ignore Reconfig Announcement during ongoing Authentication");
 		return;
 	}
@@ -1880,7 +2120,7 @@ hostapd_dpp_rx_reconfig_announcement(struct hostapd_data *hapd, const u8 *src,
 					src, hdr, buf, len, freq, NULL,
 					NULL, hapd) == 0)
 			return;
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No matching Configurator information found");
 		hostapd_dpp_relay_needs_controller(
 			hapd, src, DPP_PA_RECONFIG_ANNOUNCEMENT);
@@ -1912,6 +2152,10 @@ hostapd_dpp_rx_reconfig_announcement(struct hostapd_data *hapd, const u8 *src,
 	}
 
 	os_memcpy(auth->peer_mac_addr, src, ETH_ALEN);
+	dpp_session_begin(hapd->msg_ctx, &auth->sess, DPP_METHOD_RECONFIG,
+			  DPP_ROLE_CONFIGURATOR);
+	dpp_session_note_peer(&auth->sess, src);
+	dpp_session_progress(&auth->sess, DPP_STAGE_AUTH_REQ);
 	hapd->dpp_auth = auth;
 
 	hapd->dpp_in_response_listen = 0;
@@ -1928,11 +2172,16 @@ hostapd_dpp_rx_reconfig_announcement(struct hostapd_data *hapd, const u8 *src,
 	wait_time -= 10;
 
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d",
-		MAC2STR(src), freq, DPP_PA_RECONFIG_AUTH_REQ);
+		" freq=%u chan=%d type=%d type_str=%s",
+		MAC2STR(src), freq,
+		ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+		DPP_PA_RECONFIG_AUTH_REQ,
+		dpp_pa_frame_type_txt(DPP_PA_RECONFIG_AUTH_REQ));
 	if (hostapd_drv_send_action(hapd, freq, wait_time, src,
 				    wpabuf_head(auth->reconfig_req_msg),
 				    wpabuf_len(auth->reconfig_req_msg)) < 0) {
+		dpp_session_end(hapd->msg_ctx, &auth->sess,
+				DPP_RESULT_FRAME_TX_FAILED);
 		dpp_auth_deinit(hapd->dpp_auth);
 		hapd->dpp_auth = NULL;
 	}
@@ -1951,13 +2200,13 @@ hostapd_dpp_rx_reconfig_auth_resp(struct hostapd_data *hapd, const u8 *src,
 		   MACSTR, MAC2STR(src));
 
 	if (!auth || !auth->reconfig || !auth->configurator) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No DPP Reconfig Authentication in progress - drop");
 		return;
 	}
 
 	if (!ether_addr_equal(src, auth->peer_mac_addr)) {
-		wpa_printf(MSG_DEBUG, "DPP: MAC address mismatch (expected "
+		wpa_printf(MSG_INFO, "DPP: MAC address mismatch (expected "
 			   MACSTR ") - drop", MAC2STR(auth->peer_mac_addr));
 		return;
 	}
@@ -1970,11 +2219,16 @@ hostapd_dpp_rx_reconfig_auth_resp(struct hostapd_data *hapd, const u8 *src,
 			     hapd, NULL);
 
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d",
-		MAC2STR(src), freq, DPP_PA_RECONFIG_AUTH_CONF);
+		" freq=%u chan=%d type=%d type_str=%s",
+		MAC2STR(src), freq,
+		ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+		DPP_PA_RECONFIG_AUTH_CONF,
+		dpp_pa_frame_type_txt(DPP_PA_RECONFIG_AUTH_CONF));
 	if (hostapd_drv_send_action(hapd, freq, 500, src,
 				    wpabuf_head(conf), wpabuf_len(conf)) < 0) {
 		wpabuf_free(conf);
+		dpp_session_end(hapd->msg_ctx, &auth->sess,
+				DPP_RESULT_FRAME_TX_FAILED);
 		dpp_auth_deinit(hapd->dpp_auth);
 		hapd->dpp_auth = NULL;
 		return;
@@ -2110,8 +2364,10 @@ skip_proto_ver:
 	wpa_printf(MSG_DEBUG, "DPP: Send Peer Discovery Response to " MACSTR
 		   " status=%d", MAC2STR(src), status);
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d status=%d", MAC2STR(src), freq,
-		DPP_PA_PEER_DISCOVERY_RESP, status);
+		" freq=%u chan=%d type=%d type_str=%s status=%d", MAC2STR(src), freq,
+		ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+		DPP_PA_PEER_DISCOVERY_RESP,
+		dpp_pa_frame_type_txt(DPP_PA_PEER_DISCOVERY_RESP), status);
 	hostapd_drv_send_action(hapd, freq, 0, src,
 				wpabuf_head(msg), wpabuf_len(msg));
 	wpabuf_free(msg);
@@ -2123,13 +2379,13 @@ static bool hapd_dpp_connector_available(struct hostapd_data *hapd)
 	if (!hapd->wpa_auth ||
 	    !(hapd->conf->wpa_key_mgmt & WPA_KEY_MGMT_DPP) ||
 	    !(hapd->conf->wpa & WPA_PROTO_RSN)) {
-		wpa_printf(MSG_DEBUG, "DPP: DPP AKM not in use");
+		wpa_printf(MSG_INFO, "DPP: DPP AKM not in use");
 		return false;
 	}
 
 	if (!hapd->conf->dpp_connector || !hapd->conf->dpp_netaccesskey ||
 	    !hapd->conf->dpp_csign) {
-		wpa_printf(MSG_DEBUG, "DPP: No own Connector/keys set");
+		wpa_printf(MSG_INFO, "DPP: No own Connector/keys set");
 		return false;
 	}
 
@@ -2169,14 +2425,14 @@ static void hostapd_dpp_rx_peer_disc_req(struct hostapd_data *hapd,
 	trans_id = dpp_get_attr(buf, len, DPP_ATTR_TRANSACTION_ID,
 			       &trans_id_len);
 	if (!trans_id || trans_id_len != 1) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Peer did not include Transaction ID");
 		return;
 	}
 
 	connector = dpp_get_attr(buf, len, DPP_ATTR_CONNECTOR, &connector_len);
 	if (!connector) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Peer did not include its Connector");
 		return;
 	}
@@ -2267,12 +2523,12 @@ hostapd_dpp_rx_pkex_exchange_req(struct hostapd_data *hapd, const u8 *src,
 		   MAC2STR(src));
 
 	if (hapd->dpp_pkex_ver == PKEX_VER_ONLY_1 && v2) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Ignore PKEXv2 Exchange Request when configured to be PKEX v1 only");
 		return;
 	}
 	if (hapd->dpp_pkex_ver == PKEX_VER_ONLY_2 && !v2) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Ignore PKEXv1 Exchange Request when configured to be PKEX v2 only");
 		return;
 	}
@@ -2281,7 +2537,7 @@ hostapd_dpp_rx_pkex_exchange_req(struct hostapd_data *hapd, const u8 *src,
 	 * values here */
 
 	if (!hapd->dpp_pkex_code || !hapd->dpp_pkex_bi) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No PKEX code configured - ignore request");
 		goto try_relay;
 	}
@@ -2289,7 +2545,7 @@ hostapd_dpp_rx_pkex_exchange_req(struct hostapd_data *hapd, const u8 *src,
 #ifdef CONFIG_DPP2
 	if (dpp_controller_is_own_pkex_req(hapd->iface->interfaces->dpp,
 					   buf, len)) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: PKEX Exchange Request is from local Controller - ignore request");
 		return;
 	}
@@ -2297,7 +2553,7 @@ hostapd_dpp_rx_pkex_exchange_req(struct hostapd_data *hapd, const u8 *src,
 
 	if (hapd->dpp_pkex) {
 		/* TODO: Support parallel operations */
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Already in PKEX session - ignore new request");
 		goto try_relay;
 	}
@@ -2310,15 +2566,28 @@ hostapd_dpp_rx_pkex_exchange_req(struct hostapd_data *hapd, const u8 *src,
 						  hapd->dpp_pkex_code_len,
 						  buf, len, v2);
 	if (!hapd->dpp_pkex) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Failed to process the request - ignore it");
 		goto try_relay;
 	}
 
+	if (!hostapd_dpp_pkex_is_pb(hapd) ||
+	    !dpp_session_adopt(hapd->msg_ctx, &hapd->dpp_pkex->sess,
+			       &hapd->iface->interfaces->dpp_pb_sess, src))
+		dpp_session_begin(hapd->msg_ctx, &hapd->dpp_pkex->sess,
+				  DPP_METHOD_PKEX, DPP_ROLE_CONFIGURATOR);
+	dpp_session_note_peer(&hapd->dpp_pkex->sess, src);
+	dpp_session_progress(&hapd->dpp_pkex->sess, DPP_STAGE_PKEX_EXCHANGE);
+	if (hapd->dpp_pkex_bi)
+		dpp_session_note_bootstrap_id_own(&hapd->dpp_pkex->sess,
+						  hapd->dpp_pkex_bi->id);
+
 	msg = hapd->dpp_pkex->exchange_resp;
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d", MAC2STR(src), freq,
-		DPP_PA_PKEX_EXCHANGE_RESP);
+		" freq=%u chan=%d type=%d type_str=%s", MAC2STR(src), freq,
+		ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+		DPP_PA_PKEX_EXCHANGE_RESP,
+		dpp_pa_frame_type_txt(DPP_PA_PKEX_EXCHANGE_RESP));
 	hostapd_drv_send_action(hapd, freq, 0, src,
 				wpabuf_head(msg), wpabuf_len(msg));
 	if (hapd->dpp_pkex->failed) {
@@ -2326,6 +2595,8 @@ hostapd_dpp_rx_pkex_exchange_req(struct hostapd_data *hapd, const u8 *src,
 			   "DPP: Terminate PKEX exchange due to an earlier error");
 		if (hapd->dpp_pkex->t > hapd->dpp_pkex->own_bi->pkex_t)
 			hapd->dpp_pkex->own_bi->pkex_t = hapd->dpp_pkex->t;
+		dpp_session_end(hapd->msg_ctx, &hapd->dpp_pkex->sess,
+				DPP_RESULT_PKEX_CODE_MISMATCH);
 		dpp_pkex_free(hapd->dpp_pkex);
 		hapd->dpp_pkex = NULL;
 	}
@@ -2337,7 +2608,7 @@ try_relay:
 	if (v2 && dpp_relay_rx_action(hapd->iface->interfaces->dpp,
 				      src, hdr, buf, len, freq, NULL, NULL,
 				      hapd) != 0) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No Relay available for the message");
 		hostapd_dpp_relay_needs_controller(hapd, src,
 						   DPP_PA_PKEX_EXCHANGE_REQ);
@@ -2362,7 +2633,7 @@ hostapd_dpp_rx_pkex_exchange_resp(struct hostapd_data *hapd, const u8 *src,
 
 	if (!hapd->dpp_pkex || !hapd->dpp_pkex->initiator ||
 	    hapd->dpp_pkex->exchange_done) {
-		wpa_printf(MSG_DEBUG, "DPP: No matching PKEX session");
+		wpa_printf(MSG_INFO, "DPP: No matching PKEX session");
 		return;
 	}
 
@@ -2372,7 +2643,7 @@ hostapd_dpp_rx_pkex_exchange_resp(struct hostapd_data *hapd, const u8 *src,
 	msg = dpp_pkex_rx_exchange_resp(hapd->dpp_pkex, src, buf, len);
 	hapd->dpp_pkex->commit_reveal_req = msg;
 	if (!msg) {
-		wpa_printf(MSG_DEBUG, "DPP: Failed to process the response");
+		wpa_printf(MSG_INFO, "DPP: Failed to process the response");
 		return;
 	}
 
@@ -2380,8 +2651,10 @@ hostapd_dpp_rx_pkex_exchange_resp(struct hostapd_data *hapd, const u8 *src,
 		   MAC2STR(src));
 
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d", MAC2STR(src), freq,
-		DPP_PA_PKEX_COMMIT_REVEAL_REQ);
+		" freq=%u chan=%d type=%d type_str=%s", MAC2STR(src), freq,
+		ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+		DPP_PA_PKEX_COMMIT_REVEAL_REQ,
+		dpp_pa_frame_type_txt(DPP_PA_PKEX_COMMIT_REVEAL_REQ));
 	hostapd_drv_send_action(hapd, freq, 0, src,
 				wpabuf_head(msg), wpabuf_len(msg));
 }
@@ -2400,18 +2673,20 @@ hostapd_dpp_rx_pkex_commit_reveal_req(struct hostapd_data *hapd, const u8 *src,
 		   MAC2STR(src));
 
 	if (!pkex || pkex->initiator || !pkex->exchange_done) {
-		wpa_printf(MSG_DEBUG, "DPP: No matching PKEX session");
+		wpa_printf(MSG_INFO, "DPP: No matching PKEX session");
 		return;
 	}
 
 	msg = dpp_pkex_rx_commit_reveal_req(pkex, hdr, buf, len);
 	if (!msg) {
-		wpa_printf(MSG_DEBUG, "DPP: Failed to process the request");
+		wpa_printf(MSG_INFO, "DPP: Failed to process the request");
 		if (hapd->dpp_pkex->failed) {
 			wpa_printf(MSG_DEBUG, "DPP: Terminate PKEX exchange");
 			if (hapd->dpp_pkex->t > hapd->dpp_pkex->own_bi->pkex_t)
 				hapd->dpp_pkex->own_bi->pkex_t =
 					hapd->dpp_pkex->t;
+			dpp_session_end(hapd->msg_ctx, &hapd->dpp_pkex->sess,
+					DPP_RESULT_PKEX_CODE_MISMATCH);
 			dpp_pkex_free(hapd->dpp_pkex);
 			hapd->dpp_pkex = NULL;
 		}
@@ -2422,14 +2697,21 @@ hostapd_dpp_rx_pkex_commit_reveal_req(struct hostapd_data *hapd, const u8 *src,
 		   MACSTR, MAC2STR(src));
 
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d", MAC2STR(src), freq,
-		DPP_PA_PKEX_COMMIT_REVEAL_RESP);
+		" freq=%u chan=%d type=%d type_str=%s", MAC2STR(src), freq,
+		ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+		DPP_PA_PKEX_COMMIT_REVEAL_RESP,
+		dpp_pa_frame_type_txt(DPP_PA_PKEX_COMMIT_REVEAL_RESP));
 	hostapd_drv_send_action(hapd, freq, 0, src,
 				wpabuf_head(msg), wpabuf_len(msg));
 	wpabuf_free(msg);
 
 	hostapd_dpp_pkex_clear_code(hapd);
-	bi = dpp_pkex_finish(hapd->iface->interfaces->dpp, pkex, src, freq);
+	dpp_session_progress(&pkex->sess, DPP_STAGE_PKEX_DONE);
+	dpp_session_adopt(hapd->msg_ctx, &hapd->dpp_handover_sess, &pkex->sess,
+			  src);
+	dpp_session_note_peer(&hapd->dpp_handover_sess, src);
+
+	bi = dpp_pkex_finish(hapd->iface->interfaces->dpp, pkex, src, freq, 0);
 	if (!bi)
 		return;
 	hapd->dpp_pkex = NULL;
@@ -2452,18 +2734,23 @@ hostapd_dpp_rx_pkex_commit_reveal_resp(struct hostapd_data *hapd, const u8 *src,
 		   MAC2STR(src));
 
 	if (!pkex || !pkex->initiator || !pkex->exchange_done) {
-		wpa_printf(MSG_DEBUG, "DPP: No matching PKEX session");
+		wpa_printf(MSG_INFO, "DPP: No matching PKEX session");
 		return;
 	}
 
 	res = dpp_pkex_rx_commit_reveal_resp(pkex, hdr, buf, len);
 	if (res < 0) {
-		wpa_printf(MSG_DEBUG, "DPP: Failed to process the response");
+		wpa_printf(MSG_INFO, "DPP: Failed to process the response");
 		return;
 	}
 
 	hostapd_dpp_pkex_clear_code(hapd);
-	bi = dpp_pkex_finish(ifaces->dpp, pkex, src, freq);
+	dpp_session_progress(&pkex->sess, DPP_STAGE_PKEX_DONE);
+	dpp_session_adopt(hapd->msg_ctx, &hapd->dpp_handover_sess, &pkex->sess,
+			  src);
+	dpp_session_note_peer(&hapd->dpp_handover_sess, src);
+
+	bi = dpp_pkex_finish(ifaces->dpp, pkex, src, freq, 0);
 	if (!bi)
 		return;
 	hapd->dpp_pkex = NULL;
@@ -2499,6 +2786,8 @@ hostapd_dpp_rx_pkex_commit_reveal_resp(struct hostapd_data *hapd, const u8 *src,
 	if (hostapd_dpp_auth_init(hapd, cmd) < 0) {
 		wpa_printf(MSG_DEBUG,
 			   "DPP: Authentication initialization failed");
+		dpp_session_end(hapd->msg_ctx, &hapd->dpp_handover_sess,
+				DPP_RESULT_AUTH_INIT_FAILED);
 		return;
 	}
 }
@@ -2524,8 +2813,8 @@ static void hostapd_dpp_pb_pkex_init(struct hostapd_data *hapd,
 	size_t len;
 
 	if (hapd->dpp_pkex) {
-		wpa_printf(MSG_DEBUG,
-			   "PDP: Sending previously generated PKEX Exchange Request to "
+		wpa_printf(MSG_INFO,
+			   "DPP: Sending previously generated PKEX Exchange Request to "
 			   MACSTR, MAC2STR(src));
 		msg = hapd->dpp_pkex->exchange_req;
 		hostapd_drv_send_action(hapd, freq, 0, src,
@@ -2549,6 +2838,15 @@ static void hostapd_dpp_pb_pkex_init(struct hostapd_data *hapd,
 	}
 	pkex->freq = freq;
 	os_memcpy(pkex->peer_mac, src, ETH_ALEN);
+
+	if (!dpp_session_adopt(hapd->msg_ctx, &pkex->sess,
+			       &ifaces->dpp_pb_sess, src))
+		dpp_session_begin(hapd->msg_ctx, &pkex->sess,
+				  DPP_METHOD_PUSH_BUTTON,
+				  DPP_ROLE_CONFIGURATOR);
+	dpp_session_note_peer(&pkex->sess, src);
+	dpp_session_note_bootstrap_id_own(&pkex->sess, hapd->dpp_pkex_bi->id);
+	dpp_session_progress(&pkex->sess, DPP_STAGE_PKEX_EXCHANGE);
 
 	hapd->dpp_pkex = pkex;
 	msg = hapd->dpp_pkex->exchange_req;
@@ -2654,8 +2952,10 @@ static void hostapd_dpp_pb_pkex_init(struct hostapd_data *hapd,
 
 send_frame:
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d", MAC2STR(src), freq,
-		DPP_PA_PKEX_EXCHANGE_REQ);
+		" freq=%u chan=%d type=%d type_str=%s", MAC2STR(src), freq,
+		ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+		DPP_PA_PKEX_EXCHANGE_REQ,
+		dpp_pa_frame_type_txt(DPP_PA_PKEX_EXCHANGE_REQ));
 	hostapd_drv_send_action(hapd, pkex->freq, 0, src,
 				wpabuf_head(msg), wpabuf_len(msg));
 	pkex->exch_req_wait_time = 2000;
@@ -2688,7 +2988,7 @@ hostapd_dpp_rx_pb_presence_announcement(struct hostapd_data *hapd,
 	r_hash = dpp_get_attr(buf, len, DPP_ATTR_R_BOOTSTRAP_KEY_HASH,
 			      &r_hash_len);
 	if (!r_hash || r_hash_len != SHA256_MAC_LEN) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Missing or invalid required Responder Bootstrapping Key Hash attribute");
 		return;
 	}
@@ -2724,12 +3024,10 @@ hostapd_dpp_rx_pb_presence_announcement(struct hostapd_data *hapd,
 			wpa_hexdump(MSG_DEBUG,
 				    "DPP: Push button session overlap with hash",
 				    tmp->hash, SHA256_MAC_LEN);
-			if (!ifaces->dpp_pb_result_indicated &&
-			    hostapd_dpp_pb_active(hapd)) {
-				wpa_msg(hapd->msg_ctx, MSG_INFO,
-					DPP_EVENT_PB_RESULT "session-overlap");
-				ifaces->dpp_pb_result_indicated = true;
-			}
+			if (hostapd_dpp_pb_active(hapd))
+				dpp_session_end(hapd->msg_ctx,
+						hostapd_dpp_pb_sess(hapd),
+						DPP_RESULT_PB_SESSION_OVERLAP);
 			hostapd_dpp_push_button_stop(hapd);
 			return;
 		}
@@ -2757,6 +3055,8 @@ hostapd_dpp_rx_pb_presence_announcement(struct hostapd_data *hapd,
 		/* Start a wait before allowing PKEX to be initiated */
 		ifaces->dpp_pb_announce_time = now;
 	}
+	dpp_session_progress(&ifaces->dpp_pb_sess, DPP_STAGE_PB_PEER_FOUND);
+	dpp_session_note_peer(&ifaces->dpp_pb_sess, src);
 
 	if (!ifaces->dpp_pb_bi) {
 		int res;
@@ -2776,6 +3076,8 @@ hostapd_dpp_rx_pb_presence_announcement(struct hostapd_data *hapd,
 			return;
 		}
 	}
+	dpp_session_note_bootstrap_id_own(&ifaces->dpp_pb_sess,
+					  ifaces->dpp_pb_bi->id);
 
 	/* Skip the response if one was sent within last 50 ms since the
 	 * Enrollee is going to send out at least three announcement messages.
@@ -2801,8 +3103,10 @@ hostapd_dpp_rx_pb_presence_announcement(struct hostapd_data *hapd,
 	ifaces->dpp_pb_last_resp = now;
 
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d", MAC2STR(src), freq,
-		DPP_PA_PB_PRESENCE_ANNOUNCEMENT_RESP);
+		" freq=%u chan=%d type=%d type_str=%s", MAC2STR(src), freq,
+		ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+		DPP_PA_PB_PRESENCE_ANNOUNCEMENT_RESP,
+		dpp_pa_frame_type_txt(DPP_PA_PB_PRESENCE_ANNOUNCEMENT_RESP));
 	hostapd_drv_send_action(hapd, freq, 0, src,
 				wpabuf_head(msg), wpabuf_len(msg));
 	wpabuf_free(msg);
@@ -2832,7 +3136,7 @@ hostapd_dpp_rx_priv_peer_intro_query(struct hostapd_data *hapd, const u8 *src,
 	trans_id = dpp_get_attr(buf, len, DPP_ATTR_TRANSACTION_ID,
 			       &trans_id_len);
 	if (!trans_id || trans_id_len != 1) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Peer did not include Transaction ID");
 		return;
 	}
@@ -2840,7 +3144,7 @@ hostapd_dpp_rx_priv_peer_intro_query(struct hostapd_data *hapd, const u8 *src,
 	version = dpp_get_attr(buf, len, DPP_ATTR_PROTOCOL_VERSION,
 			       &version_len);
 	if (!version || version_len != 1) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Peer did not include Protocol Version");
 		return;
 	}
@@ -2878,8 +3182,10 @@ hostapd_dpp_rx_priv_peer_intro_query(struct hostapd_data *hapd, const u8 *src,
 	wpa_printf(MSG_DEBUG, "DPP: Send Private Peer Introduction Notify to "
 		   MACSTR, MAC2STR(src));
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d", MAC2STR(src), freq,
-		DPP_PA_PRIV_PEER_INTRO_NOTIFY);
+		" freq=%u chan=%d type=%d type_str=%s", MAC2STR(src), freq,
+		ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+		DPP_PA_PRIV_PEER_INTRO_NOTIFY,
+		dpp_pa_frame_type_txt(DPP_PA_PRIV_PEER_INTRO_NOTIFY));
 	hostapd_drv_send_action(hapd, freq, 0, src,
 				wpabuf_head(msg), wpabuf_len(msg));
 	wpabuf_free(msg);
@@ -2927,7 +3233,7 @@ hostapd_dpp_rx_priv_peer_intro_update(struct hostapd_data *hapd, const u8 *src,
 	trans_id = dpp_get_attr(buf, len, DPP_ATTR_TRANSACTION_ID,
 			       &trans_id_len);
 	if (!trans_id || trans_id_len != 1) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Peer did not include Transaction ID");
 		return;
 	}
@@ -2935,7 +3241,7 @@ hostapd_dpp_rx_priv_peer_intro_update(struct hostapd_data *hapd, const u8 *src,
 	wrapped = dpp_get_attr(buf, len, DPP_ATTR_WRAPPED_DATA,
 			       &wrapped_len);
 	if (!wrapped) {
-		wpa_printf(MSG_DEBUG, "DPP: Peer did not include Wrapped Data");
+		wpa_printf(MSG_INFO, "DPP: Peer did not include Wrapped Data");
 		return;
 	}
 
@@ -2966,7 +3272,7 @@ hostapd_dpp_rx_priv_peer_intro_update(struct hostapd_data *hapd, const u8 *src,
 	connector = dpp_get_attr(wpabuf_head(pt), wpabuf_len(pt),
 				 DPP_ATTR_CONNECTOR, &connector_len);
 	if (!connector) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Peer did not include its Connector");
 		goto done;
 	}
@@ -2974,7 +3280,7 @@ hostapd_dpp_rx_priv_peer_intro_update(struct hostapd_data *hapd, const u8 *src,
 	version = dpp_get_attr(wpabuf_head(pt), wpabuf_len(pt),
 			       DPP_ATTR_PROTOCOL_VERSION, &version_len);
 	if (!version || version_len < 1) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Peer did not include Protocol Version");
 		goto done;
 	}
@@ -3048,7 +3354,8 @@ done:
 
 
 void hostapd_dpp_rx_action(struct hostapd_data *hapd, const u8 *src,
-			   const u8 *buf, size_t len, unsigned int freq)
+			   const u8 *buf, size_t len, unsigned int freq,
+			   int ssi_signal)
 {
 	u8 crypto_suite;
 	enum dpp_public_action_frame_type type;
@@ -3058,6 +3365,16 @@ void hostapd_dpp_rx_action(struct hostapd_data *hapd, const u8 *src,
 	/* Discard DPP Action frames if there is no global DPP context */
 	if (!hapd->iface->interfaces || !hapd->iface->interfaces->dpp)
 		return;
+
+	/* Discard DPP Action frames from devices on adjacent/overlapping
+	 * channels. This is to avoid exchanging DPP offchannel.
+	 */
+	if ((int) freq != hapd->iface->freq) {
+		wpa_printf(MSG_DEBUG, "DPP: ignoring frame from "
+			   MACSTR " freq=%u (!= %d)", MAC2STR(src), freq,
+			   hapd->iface->freq);
+		return;
+	}
 
 	if (len < DPP_HDR_LEN)
 		return;
@@ -3072,25 +3389,35 @@ void hostapd_dpp_rx_action(struct hostapd_data *hapd, const u8 *src,
 
 	wpa_printf(MSG_DEBUG,
 		   "DPP: Received DPP Public Action frame crypto suite %u type %d from "
-		   MACSTR " freq=%u",
-		   crypto_suite, type, MAC2STR(src), freq);
+		   MACSTR " freq=%u rssi=%d",
+		   crypto_suite, type, MAC2STR(src), freq, ssi_signal);
 	if (crypto_suite != 1) {
 		wpa_printf(MSG_DEBUG, "DPP: Unsupported crypto suite %u",
 			   crypto_suite);
 		wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_RX "src=" MACSTR
-			" freq=%u type=%d ignore=unsupported-crypto-suite",
-			MAC2STR(src), freq, type);
+			" freq=%u chan=%d type=%d type_str=%s ignore=unsupported-crypto-suite rssi=%d",
+			MAC2STR(src), freq,
+			ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+			type, dpp_pa_frame_type_txt(type), ssi_signal);
 		return;
 	}
 	wpa_hexdump(MSG_MSGDUMP, "DPP: Received message attributes", buf, len);
 	if (dpp_check_attrs(buf, len) < 0) {
 		wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_RX "src=" MACSTR
-			" freq=%u type=%d ignore=invalid-attributes",
-			MAC2STR(src), freq, type);
+			" freq=%u chan=%d type=%d type_str=%s ignore=invalid-attributes rssi=%d",
+			MAC2STR(src), freq,
+			ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+			type, dpp_pa_frame_type_txt(type), ssi_signal);
 		return;
 	}
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_RX "src=" MACSTR
-		" freq=%u type=%d", MAC2STR(src), freq, type);
+		" freq=%u chan=%d type=%d type_str=%s rssi=%d", MAC2STR(src), freq,
+		ieee80211_freq_to_display_chan(freq, 0, hostapd_dpp_country(hapd)),
+		type, dpp_pa_frame_type_txt(type), ssi_signal);
+
+	dpp_session_note_frame_rx(hostapd_dpp_frame_sess(hapd, src, type), type,
+				  hostapd_dpp_sess_freq_khz(freq), ssi_signal,
+				  hostapd_dpp_country(hapd));
 
 #ifdef CONFIG_DPP2
 	if (dpp_relay_rx_action(hapd->iface->interfaces->dpp,
@@ -3171,7 +3498,7 @@ void hostapd_dpp_rx_action(struct hostapd_data *hapd, const u8 *src,
 		break;
 #endif /* CONFIG_DPP3 */
 	default:
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Ignored unsupported frame subtype %d", type);
 		break;
 	}
@@ -3196,12 +3523,6 @@ hostapd_dpp_gas_req_handler(struct hostapd_data *hapd, const u8 *sa,
 {
 	struct dpp_authentication *auth = hapd->dpp_auth;
 	struct wpabuf *resp;
-	int akm;
-	const char *password = NULL;
-	bool sae = false;
-#ifdef CONFIG_SAE
-	struct sae_password_entry *e;
-#endif /* CONFIG_SAE */
 
 	wpa_printf(MSG_DEBUG, "DPP: GAS request from " MACSTR, MAC2STR(sa));
 	eloop_cancel_timeout(hostapd_gas_req_wait, hapd, NULL);
@@ -3214,12 +3535,12 @@ hostapd_dpp_gas_req_handler(struct hostapd_data *hapd, const u8 *sa,
 			return NULL;
 		}
 #endif /* CONFIG_DPP2 */
-		wpa_printf(MSG_DEBUG, "DPP: No matching exchange in progress");
+		wpa_printf(MSG_INFO, "DPP: No matching exchange in progress");
 		return NULL;
 	}
 
 	if (hapd->dpp_auth_ok_on_ack && auth->configurator) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Have not received ACK for Auth Confirm yet - assume it was received based on this GAS request");
 		/* hostapd_dpp_auth_success() would normally have been called
 		 * from TX status handler, but since there was no such handler
@@ -3242,58 +3563,13 @@ hostapd_dpp_gas_req_handler(struct hostapd_data *hapd, const u8 *sa,
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_CONF_REQ_RX "src=" MACSTR,
 		MAC2STR(sa));
 
-	/* Update station configuration to match the AP requirements */
-	akm = dpp_akm_from_hapd_wpa_key(hapd->conf->wpa_key_mgmt);
-	if (akm == DPP_AKM_UNKNOWN) {
-		wpa_printf(MSG_DEBUG,
-			"DPP: unsupported AKM for DPP flow, using connector as default");
-		akm = DPP_AKM_DPP;
-	}
-
-	/* Free and reallocate existing station configuration */
-	if (auth->conf_sta)
-		dpp_configuration_free(auth->conf_sta);
-
-	auth->conf_sta =
-		dpp_configuration_alloc(dpp_akm_str(akm));
-
-	auth->conf_sta->netrole = DPP_NETROLE_STA;
-
-	os_memcpy(auth->conf_sta->ssid,
-		  hapd->conf->ssid.ssid,
-		  hapd->conf->ssid.ssid_len);
-	auth->conf_sta->ssid_len = hapd->conf->ssid.ssid_len;
-
-#ifdef CONFIG_SAE
-	if (hapd->conf->wpa & WPA_PROTO_RSN)
-		sae = hapd->conf->wpa_key_mgmt & WPA_KEY_MGMT_SAE;
-#endif /* CONFIG_SAE */
-
-	if (dpp_akm_psk(akm) || dpp_akm_sae(akm)) {
-#ifdef CONFIG_SAE
-		for (e = hapd->conf->sae_passwords; sae && e && !password;
-			e = e->next) {
-			if (e->identifier || !is_broadcast_ether_addr(e->peer_addr))
-				continue;
-			password = e->password;
-		}
-#endif /* CONFIG_SAE */
-		if (!password && hapd->conf->ssid.wpa_passphrase_set &&
-		    hapd->conf->ssid.wpa_passphrase) {
-			password = hapd->conf->ssid.wpa_passphrase;
-		}
-
-		if (!password) {
-			wpa_printf(MSG_INFO, "DPP: SAE passphrase is missing");
-			return NULL;
-		}
-
-		auth->conf_sta->passphrase = os_strdup(password);
-	}
-
+	dpp_session_progress(&auth->sess, DPP_STAGE_CONF_REQ);
 	resp = dpp_conf_req_rx(auth, query, query_len);
-	if (!resp)
+	if (!resp) {
 		wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_CONF_FAILED);
+		dpp_session_end(hapd->msg_ctx, &auth->sess,
+				DPP_RESULT_CONF_NO_MATCHING_CONFIG);
+	}
 	return resp;
 }
 
@@ -3301,9 +3577,6 @@ hostapd_dpp_gas_req_handler(struct hostapd_data *hapd, const u8 *sa,
 void hostapd_dpp_gas_status_handler(struct hostapd_data *hapd, int ok)
 {
 	struct dpp_authentication *auth = hapd->dpp_auth;
-#ifdef CONFIG_DPP3
-	struct hapd_interfaces *ifaces = hapd->iface->interfaces;
-#endif /* CONFIG_DPP3 */
 
 	if (!auth)
 		return;
@@ -3342,17 +3615,15 @@ void hostapd_dpp_gas_status_handler(struct hostapd_data *hapd, int ok)
 			"conf_status=%d", auth->conf_resp_status);
 	else
 		wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_CONF_FAILED);
+	if (ok)
+		dpp_session_end(hapd->msg_ctx, &auth->sess, DPP_RESULT_SUCCESS);
+	else
+		dpp_session_end(hapd->msg_ctx, &auth->sess,
+				DPP_RESULT_CONF_SEND_FAILED);
 	dpp_auth_deinit(hapd->dpp_auth);
 	hapd->dpp_auth = NULL;
 #ifdef CONFIG_DPP3
-	if (!ifaces->dpp_pb_result_indicated && hostapd_dpp_pb_active(hapd)) {
-		if (ok)
-			wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_PB_RESULT
-				"success");
-		else
-			wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_PB_RESULT
-				"could-not-connect");
-		ifaces->dpp_pb_result_indicated = true;
+	if (hostapd_dpp_pb_active(hapd)) {
 		if (ok)
 			hostapd_dpp_remove_pb_hash(hapd);
 		hostapd_dpp_push_button_stop(hapd);
@@ -3425,12 +3696,12 @@ int hostapd_dpp_pkex_add(struct hostapd_data *hapd, const char *cmd)
 	pos += 5;
 	own_bi = dpp_bootstrap_get_id(hapd->iface->interfaces->dpp, atoi(pos));
 	if (!own_bi) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Identified bootstrap info not found");
 		return -1;
 	}
 	if (own_bi->type != DPP_BOOTSTRAP_PKEX) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Identified bootstrap info not for PKEX");
 		return -1;
 	}
@@ -3520,6 +3791,9 @@ int hostapd_dpp_pkex_remove(struct hostapd_data *hapd, const char *id)
 	hapd->dpp_pkex_auth_cmd = NULL;
 	hapd->dpp_pkex_bi = NULL;
 	/* TODO: Remove dpp_pkex only if it is for the identified PKEX code */
+	if (hapd->dpp_pkex)
+		dpp_session_end(hapd->msg_ctx, &hapd->dpp_pkex->sess,
+				DPP_RESULT_PKEX_CODE_REMOVED);
 	dpp_pkex_free(hapd->dpp_pkex);
 	hapd->dpp_pkex = NULL;
 	return 0;
@@ -3528,6 +3802,14 @@ int hostapd_dpp_pkex_remove(struct hostapd_data *hapd, const char *id)
 
 void hostapd_dpp_stop(struct hostapd_data *hapd)
 {
+	if (hapd->dpp_auth)
+		dpp_session_end(hapd->msg_ctx, &hapd->dpp_auth->sess,
+				DPP_RESULT_ABORTED);
+	if (hapd->dpp_pkex)
+		dpp_session_end(hapd->msg_ctx, &hapd->dpp_pkex->sess,
+				DPP_RESULT_ABORTED);
+	dpp_session_end(hapd->msg_ctx, &hapd->dpp_handover_sess,
+			DPP_RESULT_ABORTED);
 	dpp_auth_deinit(hapd->dpp_auth);
 	hapd->dpp_auth = NULL;
 	dpp_pkex_free(hapd->dpp_pkex);
@@ -3707,6 +3989,13 @@ void hostapd_dpp_deinit(struct hostapd_data *hapd)
 	eloop_cancel_timeout(hostapd_dpp_build_new_key, hapd, NULL);
 	hostapd_dpp_push_button_stop(hapd);
 #endif /* CONFIG_DPP3 */
+	if (hapd->dpp_auth)
+		dpp_session_end(hapd->msg_ctx, &hapd->dpp_auth->sess,
+				DPP_RESULT_IFACE_DEINIT);
+	dpp_session_end(hapd->msg_ctx, &hapd->dpp_handover_sess,
+			DPP_RESULT_IFACE_DEINIT);
+	dpp_session_end_if_engaged(hapd->msg_ctx, &hapd->dpp_chirp_sess,
+				   DPP_RESULT_IFACE_DEINIT);
 	dpp_auth_deinit(hapd->dpp_auth);
 	hapd->dpp_auth = NULL;
 	hostapd_dpp_pkex_remove(hapd, "*");
@@ -3780,8 +4069,11 @@ static void hostapd_dpp_chirp_start(struct hostapd_data *hapd)
 	type = DPP_PA_PRESENCE_ANNOUNCEMENT;
 	wpa_printf(MSG_DEBUG, "DPP: Chirp on %d MHz", hapd->dpp_chirp_freq);
 	wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_TX "dst=" MACSTR
-		" freq=%u type=%d",
-		MAC2STR(broadcast), hapd->dpp_chirp_freq, type);
+		" freq=%u chan=%d type=%d type_str=%s",
+		MAC2STR(broadcast), hapd->dpp_chirp_freq,
+		ieee80211_freq_to_display_chan(hapd->dpp_chirp_freq, 0,
+					       hostapd_dpp_country(hapd)),
+		type, dpp_pa_frame_type_txt(type));
 	if (hostapd_drv_send_action(
 		    hapd, hapd->dpp_chirp_freq, 2000, broadcast,
 		    wpabuf_head(msg), wpabuf_len(msg)) < 0 ||
@@ -3932,7 +4224,7 @@ static void hostapd_dpp_chirp_next(void *eloop_ctx, void *timeout_ctx)
 			os_memset(&params, 0, sizeof(params));
 			ret = hostapd_driver_scan(hapd, &params);
 			if (ret < 0) {
-				wpa_printf(MSG_DEBUG,
+				wpa_printf(MSG_INFO,
 					   "DPP: Failed to request a scan ret=%d (%s)",
 					   ret, strerror(-ret));
 				hostapd_dpp_chirp_scan_res_handler(hapd->iface);
@@ -3951,7 +4243,7 @@ static void hostapd_dpp_chirp_next(void *eloop_ctx, void *timeout_ctx)
 			if (hapd->dpp_chirp_freqs[i] == hapd->dpp_chirp_freq)
 				break;
 		if (!hapd->dpp_chirp_freqs[i]) {
-			wpa_printf(MSG_DEBUG,
+			wpa_printf(MSG_INFO,
 				   "DPP: Previous chirp freq %d not found",
 				   hapd->dpp_chirp_freq);
 			return;
@@ -4004,7 +4296,7 @@ int hostapd_dpp_chirp(struct hostapd_data *hapd, const char *cmd)
 	pos += 5;
 	bi = dpp_bootstrap_get_id(hapd->iface->interfaces->dpp, atoi(pos));
 	if (!bi) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Identified bootstrap info not found");
 		return -1;
 	}
@@ -4030,6 +4322,11 @@ int hostapd_dpp_chirp(struct hostapd_data *hapd, const char *cmd)
 	hapd->dpp_presence_announcement = dpp_build_presence_announcement(bi);
 	if (!hapd->dpp_presence_announcement)
 		return -1;
+	dpp_session_end_if_engaged(hapd->msg_ctx, &hapd->dpp_chirp_sess,
+				   dpp_session_stall_reason(&hapd->dpp_chirp_sess));
+	dpp_session_begin(hapd->msg_ctx, &hapd->dpp_chirp_sess,
+			  DPP_METHOD_CHIRP, DPP_ROLE_ENROLLEE);
+	dpp_session_note_bootstrap_id_own(&hapd->dpp_chirp_sess, bi->id);
 	hapd->dpp_chirp_iter = iter;
 	hapd->dpp_chirp_round = 0;
 	hapd->dpp_chirp_scan_done = 0;
@@ -4041,6 +4338,9 @@ int hostapd_dpp_chirp(struct hostapd_data *hapd, const char *cmd)
 
 void hostapd_dpp_chirp_stop(struct hostapd_data *hapd)
 {
+	/* Chirp stopping does not mean that we can't have a session
+	 * inspired by the chirp, so no dpp_session_end() here.
+	 */
 	if (hapd->dpp_presence_announcement) {
 		hostapd_drv_send_action_cancel_wait(hapd);
 		wpa_msg(hapd->msg_ctx, MSG_INFO, DPP_EVENT_CHIRP_STOPPED);
@@ -4106,6 +4406,10 @@ int hostapd_dpp_push_button(struct hostapd_data *hapd, const char *cmd)
 
 	if (!ifaces || !ifaces->dpp)
 		return -1;
+	dpp_session_end(hapd->msg_ctx, &ifaces->dpp_pb_sess,
+			DPP_RESULT_REPLACED_BY_PB);
+	dpp_session_begin(hapd->msg_ctx, &ifaces->dpp_pb_sess,
+			  DPP_METHOD_PUSH_BUTTON, DPP_ROLE_CONFIGURATOR);
 	os_get_reltime(&ifaces->dpp_pb_time);
 	ifaces->dpp_pb_announce_time.sec = 0;
 	ifaces->dpp_pb_announce_time.usec = 0;
@@ -4128,15 +4432,19 @@ void hostapd_dpp_push_button_stop(struct hostapd_data *hapd)
 {
 	struct hapd_interfaces *ifaces = hapd->iface->interfaces;
 
+	struct dpp_session *sess;
+
 	if (!ifaces || !ifaces->dpp)
 		return;
+
+	sess = hostapd_dpp_pb_sess(hapd);
+	if (sess)
+		dpp_session_end(hapd->msg_ctx, sess,
+				dpp_session_stall_reason(sess));
+
 	eloop_cancel_timeout(hostapd_dpp_push_button_expire, hapd, NULL);
-	if (hostapd_dpp_pb_active(hapd)) {
+	if (hostapd_dpp_pb_active(hapd))
 		wpa_printf(MSG_DEBUG, "DPP: Stop active push button mode");
-		if (!ifaces->dpp_pb_result_indicated)
-			wpa_msg(hapd->msg_ctx, MSG_INFO,
-				DPP_EVENT_PB_RESULT "failed");
-	}
 	ifaces->dpp_pb_time.sec = 0;
 	ifaces->dpp_pb_time.usec = 0;
 	dpp_pkex_free(hapd->dpp_pkex);
@@ -4165,8 +4473,6 @@ void hostapd_dpp_push_button_stop(struct hostapd_data *hapd)
 		dpp_bootstrap_remove(ifaces->dpp, id);
 		ifaces->dpp_pb_bi = NULL;
 	}
-
-	ifaces->dpp_pb_result_indicated = false;
 
 	str_clear_free(ifaces->dpp_pb_cmd);
 	ifaces->dpp_pb_cmd = NULL;

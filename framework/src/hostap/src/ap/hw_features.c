@@ -1071,7 +1071,6 @@ static int hostapd_is_usable_chans(struct hostapd_iface *iface)
 
 	if (!iface->current_mode)
 		return 0;
-
 	pri_chan = hw_get_channel_freq(iface->current_mode->mode,
 				       iface->freq,
 				       iface->freq_khz, NULL,

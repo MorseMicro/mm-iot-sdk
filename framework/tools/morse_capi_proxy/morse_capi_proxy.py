@@ -54,6 +54,8 @@ class CapiServerHandler(socketserver.BaseRequestHandler):
         return args
 
     def handle_line(self, line):
+        self._send_line("status,RUNNING")
+
         tokens = line.split(",")
         command_name = "capi/" + tokens[0].lower()
 
@@ -66,24 +68,10 @@ class CapiServerHandler(socketserver.BaseRequestHandler):
 
         # Special case: ca_get_version
         if tokens[0] == "ca_get_version":
-            self._send_line("status,RUNNING")
             self._send_line("status,COMPLETE,version,1.0")
             return
 
-        try:
-            # Do a dry run to catch possible issues before sending status,RUNNING.
-            self.server.dutif.exec(cmd=command_name, exec_dry_run=True, **args)
-        except InvalidCommandError as e:
-            logging.exception(e)
-            self._send_line("status,INVALID,errorCode,Invalid command or parameter")
-            return
-        except Exception as e:
-            logging.exception(e)
-            self._send_line(f"status,INVALID,errorCode,{repr(e)}")
-            return
-
         self.logger.info("Executing command %s with args: %s", command_name, str(args))
-        self._send_line("status,RUNNING")
         try:
             rsp = self.server.dutif.exec(cmd=command_name, **args)
             retstr = "status,COMPLETE"
@@ -91,6 +79,10 @@ class CapiServerHandler(socketserver.BaseRequestHandler):
                 value = "0" if value is None else value
                 retstr += f",{name},{value}"
             self._send_line(retstr)
+        except InvalidCommandError as e:
+            logging.exception(e)
+            self._send_line("status,INVALID,errorCode,Invalid command or parameter")
+            return
         except Exception as e:
             # Note we may still pick up parse errors in firmware, so maybe should also be
             # able to generate INVALID here depending on the error code.

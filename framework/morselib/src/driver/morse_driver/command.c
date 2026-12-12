@@ -65,11 +65,7 @@ enum mmwlan_status morse_cmd_tx(struct driver_data *driverd,
         return MMWLAN_NOT_RUNNING;
     }
 
-    struct morse_skbq *cmd_q = driverd->cfg->ops->skbq_cmd_tc_q(driverd);
-    if (cmd_q == NULL)
-    {
-        return MMWLAN_NOT_RUNNING;
-    }
+    struct morse_skbq *cmd_q = &driverd->chip_if.cmd_q;
 
     cmd_len = sizeof(*cmd) + le16toh(cmd->hdr.len);
     cmd->hdr.flags = htole16(MORSE_CMD_TYPE_REQ);

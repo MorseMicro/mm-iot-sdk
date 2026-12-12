@@ -6,27 +6,12 @@
 #pragma once
 
 #include "mmhal_wlan.h"
-
-#include "driver/shim/driver_types.h"
-
-#define BCF_DATABASE_SIZE  (1024)
-#define MORSE_FW_MAX_SIZE  (13 * 32 * 1024)
-#define MORSE_BCF_MAX_SIZE (BCF_DATABASE_SIZE * 1024)
-
-#define IFLASH_BASE_ADDR   0x400000
-#define DFLASH_BASE_ADDR   0xC00000
-
-#define MAX_BCF_NAME_LEN   64
+#include "mmutils.h"
 
 struct driver_data;
 
 typedef void (
     *morse_file_read_cb_t)(uint32_t offset, uint32_t requested_len, struct mmhal_robuf *robuf);
-
-enum morse_fw_info_tlv_type
-{
-    MORSE_FW_INFO_TLV_BCF_ADDR = 1
-};
 
 struct MM_PACKED morse_fw_info_tlv_cordump_mem
 {

@@ -10,6 +10,7 @@
 #include "mmwlan_internal.h"
 #include "mmpkt.h"
 #include "mmdrv.h"
+#include "dot11/dot11_frames.h"
 #include "umac/data/umac_data.h"
 #include "umac/interface/umac_interface.h"
 
@@ -68,6 +69,11 @@ void umac_ap_signal_beacon_critical_update(struct umac_data *umacd);
 
 void umac_ap_handle_probe_req(struct umac_data *umacd, struct mmpktview *rxbufview);
 
+void umac_ap_handle_ndp_probe_req(struct umac_data *umacd,
+                                  uint16_t vif_id,
+                                  uint8_t bw_mhz,
+                                  bool is_pv1);
+
 enum mmwlan_status umac_ap_get_bssid(struct umac_data *umacd, uint8_t *bssid);
 
 const uint8_t *umac_ap_peek_bssid(struct umac_data *umacd);
@@ -102,6 +108,21 @@ bool umac_ap_set_stad_sleep_state(struct umac_sta_data *stad, bool asleep);
 enum mmwlan_status umac_ap_get_sta_status(struct umac_data *umacd,
                                           const uint8_t *sta_addr,
                                           struct mmwlan_ap_sta_status *sta_status);
+
+void umac_ap_forward_frame(struct umac_data *umacd,
+                           const uint8_t *da,
+                           const uint8_t *sa,
+                           uint16_t llc_ethertype,
+                           uint8_t tid,
+                           uint16_t vif_id,
+                           const uint8_t *ra,
+                           struct mmpktview *rxbufview);
+
+void umac_ap_bridge_data_frame(struct umac_sta_data *stad,
+                               uint8_t rx_tid,
+                               const struct dot11_data_hdr *data_hdr,
+                               uint16_t llc_ethertype,
+                               struct mmpktview **rxbufview);
 
 void umac_ap_update_stad_last_active(struct umac_sta_data *stad, uint32_t activity_ms);
 

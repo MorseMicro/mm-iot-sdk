@@ -520,6 +520,17 @@ static void umac_datapath_process_rx_data_frame_after_reorder(
         return;
     }
 
+#if !(defined(MMWLAN_AP_DISABLED) && MMWLAN_AP_DISABLED)
+    if (vif == MMWLAN_VIF_AP && !umac_relay_enabled(umacd))
+    {
+        umac_ap_bridge_data_frame(stad, tid_index, data_hdr, llc_ethertype, &rxbufview);
+        if (rxbufview == NULL)
+        {
+            return;
+        }
+    }
+#endif
+
     if (umac_interface_addr_matches_mac_addr(stad, dot11_get_sa_data(data_hdr)))
     {
         MMLOG_DBG("Filter out Bcast frame which AP relayed for us\n");
@@ -1788,7 +1799,6 @@ static enum mmwlan_status umac_datapath_process_tx_mgmt_frame(struct umac_data *
                                                               struct umac_sta_data *stad,
                                                               struct mmpkt *txbuf)
 {
-    struct umac_datapath_sta_data *sta_data = umac_sta_data_get_datapath(stad);
     struct mmpktview *txbufview = mmpkt_open(txbuf);
     struct dot11_hdr *header = (struct dot11_hdr *)mmpkt_get_data_start(txbufview);
     struct mmdrv_tx_metadata *tx_metadata = mmdrv_get_tx_metadata(txbuf);
@@ -1823,9 +1833,14 @@ static enum mmwlan_status umac_datapath_process_tx_mgmt_frame(struct umac_data *
         }
     }
 
-    DOT11_SEQUENCE_CONTROL_SET_SEQUENCE_NUMBER(
-        header->sequence_control,
-        sta_data->tx_seq_num_spaces[MMDRV_SEQ_NUM_BASELINE]++);
+    {
+        struct umac_sta_data *common_stad = datapath_ops->lookup_stad_by_peer_addr(umacd, NULL);
+        MMOSAL_ASSERT(common_stad != NULL);
+        struct umac_datapath_sta_data *sta_data = umac_sta_data_get_datapath(common_stad);
+        DOT11_SEQUENCE_CONTROL_SET_SEQUENCE_NUMBER(
+            header->sequence_control,
+            sta_data->tx_seq_num_spaces[MMDRV_SEQ_NUM_BASELINE]++);
+    }
 
     tx_metadata->flags = MMDRV_TX_FLAG_IMMEDIATE_REPORT;
     if (key_id >= 0)

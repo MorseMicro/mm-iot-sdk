@@ -12,7 +12,7 @@
 #ifndef DPP_H
 #define DPP_H
 
-#if  defined(CONFIG_DPP) || defined(MM_IOT_DPP_HEADER)
+#if defined(CONFIG_DPP) || defined(MM_IOT_DPP_HEADER)
 #include "utils/list.h"
 #include "common/wpa_common.h"
 #include "crypto/sha256.h"
@@ -998,18 +998,16 @@ struct morse_dpp_event
         &(struct morse_dpp_event){ .type = (_type), .args = {{0}} })
 
 /**
- * Function that can be used to emit DPP event from hostap.
- *
- * @param func  Function where the event was triggered. Used for debugging.
- * @param line  Line nubmer where the event was triggeredf. Used for debugging.
- * @param evt   Reference to the DPP event that occured. This is only valid for the lifetime of the
- *              function.
+ * morse_dpp_event() - Emit DPP event from hostap.
+ * @func: Name of the function where the event was triggered. Used for debugging.
+ * @line: Line nubmer where the event was triggered. Used for debugging.
+ * @evt: DPP event that occured. This is only valid for the lifetime of this function.
  */
 void morse_dpp_event(const char *func, int line, const struct morse_dpp_event *evt);
 #else
 #define MORSE_DPP_EVT_CALL(_type, _field, ...)	((void)0)
 #define MORSE_DPP_EVT_CALL_NOARGS(_type)	((void)0)
-#endif /* MM_IOT_DPP_EVENTS*/
+#endif /* MM_IOT_DPP_EVENTS */
 
 #endif /* CONFIG_DPP || MM_IOT_DPP_HEADER */
 #endif /* DPP_H */

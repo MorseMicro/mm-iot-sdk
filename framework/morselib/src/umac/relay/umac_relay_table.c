@@ -88,32 +88,45 @@ static void umac_relay_table_list_add_sorted_by_da(struct umac_relay_table_entry
     *cursor = entry;
 }
 
-static struct umac_relay_table_entry *umac_relay_table_list_find_by_da(
+static struct umac_relay_table_entry **umac_relay_table_list_locate_by_da(
     struct umac_relay_table_entry **head,
-    const uint8_t *da,
-    bool remove)
+    const uint8_t *da)
 {
     struct umac_relay_table_entry **cursor = head;
     struct umac_relay_table_entry *entry = NULL;
 
-    MMOSAL_DEV_ASSERT(head != NULL);
-    MMOSAL_DEV_ASSERT(da != NULL);
-
     while ((entry = *cursor) != NULL)
     {
         int cmp = memcmp(entry->da, da, sizeof(entry->da));
-        if (cmp >= 0)
+        if (cmp == 0)
+        {
+            return cursor;
+        }
+        if (cmp > 0)
         {
             break;
         }
         cursor = &entry->next;
     }
 
-    if (entry == NULL || !mm_mac_addr_is_equal(entry->da, da))
+    return NULL;
+}
+
+static struct umac_relay_table_entry *umac_relay_table_list_find_by_da(
+    struct umac_relay_table_entry **head,
+    const uint8_t *da,
+    bool remove)
+{
+    MMOSAL_DEV_ASSERT(head != NULL);
+    MMOSAL_DEV_ASSERT(da != NULL);
+
+    struct umac_relay_table_entry **cursor = umac_relay_table_list_locate_by_da(head, da);
+    if (cursor == NULL)
     {
         return NULL;
     }
 
+    struct umac_relay_table_entry *entry = *cursor;
     if (remove)
     {
         *cursor = entry->next;
@@ -159,10 +172,11 @@ bool umac_relay_table_add(struct umac_relay_data *data,
         entry = umac_relay_table_list_find_by_da(head, da, true);
         if (entry == NULL)
         {
+            MMOSAL_DEV_ASSERT(false);
             return false;
         }
 
-        MMLOG_VRB("Forwarding entry for DA=" MM_MAC_ADDR_FMT " updated to " MM_MAC_ADDR_FMT "\n",
+        MMLOG_INF("Forwarding entry for DA=" MM_MAC_ADDR_FMT " updated to " MM_MAC_ADDR_FMT "\n",
                   MM_MAC_ADDR_VAL(da),
                   MM_MAC_ADDR_VAL(next_hop));
         memcpy(entry->next_hop, next_hop, sizeof(entry->next_hop));
@@ -174,7 +188,7 @@ bool umac_relay_table_add(struct umac_relay_data *data,
     entry = umac_relay_table_list_find_by_da(&data->add_pending_head, da, false);
     if (entry != NULL)
     {
-        MMLOG_VRB("Pending forwarding entry for DA=" MM_MAC_ADDR_FMT " updated to " MM_MAC_ADDR_FMT
+        MMLOG_INF("Pending forwarding entry for DA=" MM_MAC_ADDR_FMT " updated to " MM_MAC_ADDR_FMT
                   "\n",
                   MM_MAC_ADDR_VAL(da),
                   MM_MAC_ADDR_VAL(next_hop));
@@ -186,6 +200,7 @@ bool umac_relay_table_add(struct umac_relay_data *data,
     entry = umac_relay_table_alloc(data);
     if (entry == NULL)
     {
+        MMLOG_ERR("Out of space to append relay update\n");
         return false;
     }
 
@@ -231,41 +246,24 @@ bool umac_relay_table_remove(struct umac_relay_data *data,
                              const uint8_t *da,
                              const uint8_t *next_hop)
 {
-    struct umac_relay_table_entry **head = umac_relay_get_table_head(data, da);
-    struct umac_relay_table_entry *entry = NULL;
-    struct umac_relay_table_entry **cursor = NULL;
-
     MMOSAL_DEV_ASSERT(data != NULL);
     MMOSAL_DEV_ASSERT(da != NULL);
     MMOSAL_DEV_ASSERT(next_hop != NULL);
 
-    cursor = head;
-    while ((entry = *cursor) != NULL)
+    struct umac_relay_table_entry **head = umac_relay_get_table_head(data, da);
+    struct umac_relay_table_entry **cursor = umac_relay_table_list_locate_by_da(head, da);
+    if (cursor == NULL)
     {
-        int cmp = memcmp(entry->da, da, sizeof(entry->da));
-        if (cmp >= 0)
-        {
-            break;
-        }
-        cursor = &entry->next;
-    }
-    if (entry == NULL)
-    {
-        cursor = &data->add_pending_head;
-        while ((entry = *cursor) != NULL)
-        {
-            int cmp = memcmp(entry->da, da, sizeof(entry->da));
-            if (cmp >= 0)
-            {
-                break;
-            }
-            cursor = &entry->next;
-        }
+        cursor = umac_relay_table_list_locate_by_da(&data->add_pending_head, da);
     }
 
-    if (entry == NULL ||
-        !mm_mac_addr_is_equal(entry->da, da) ||
-        !mm_mac_addr_is_equal(entry->next_hop, next_hop))
+    if (cursor == NULL)
+    {
+        return false;
+    }
+
+    struct umac_relay_table_entry *entry = *cursor;
+    if (!mm_mac_addr_is_equal(entry->next_hop, next_hop))
     {
         return false;
     }
@@ -274,6 +272,51 @@ bool umac_relay_table_remove(struct umac_relay_data *data,
     entry->next = NULL;
     umac_relay_table_list_add_sorted_by_da(&data->remove_pending_head, entry);
     return true;
+}
+
+static bool umac_relay_table_list_remove_by_next_hop(struct umac_relay_data *data,
+                                                     struct umac_relay_table_entry **head,
+                                                     const uint8_t *next_hop)
+{
+    struct umac_relay_table_entry **cursor = head;
+    struct umac_relay_table_entry *entry = NULL;
+    bool removed = false;
+
+    while ((entry = *cursor) != NULL)
+    {
+        if (!mm_mac_addr_is_equal(entry->next_hop, next_hop))
+        {
+            cursor = &entry->next;
+            continue;
+        }
+
+        *cursor = entry->next;
+        entry->next = NULL;
+        umac_relay_table_list_add_sorted_by_da(&data->remove_pending_head, entry);
+        removed = true;
+
+        MMLOG_INF("Relay update: remove DA=" MM_MAC_ADDR_FMT " - next hop=" MM_MAC_ADDR_FMT "\n",
+                  MM_MAC_ADDR_VAL(entry->da),
+                  MM_MAC_ADDR_VAL(entry->next_hop));
+    }
+
+    return removed;
+}
+
+bool umac_relay_table_remove_by_next_hop(struct umac_relay_data *data, const uint8_t *next_hop)
+{
+    MMOSAL_DEV_ASSERT(data != NULL);
+    MMOSAL_DEV_ASSERT(next_hop != NULL);
+
+    bool removed = false;
+
+    for (size_t i = 0; i < MM_ARRAY_COUNT(data->table_heads); ++i)
+    {
+        removed |= umac_relay_table_list_remove_by_next_hop(data, &data->table_heads[i], next_hop);
+    }
+    removed |= umac_relay_table_list_remove_by_next_hop(data, &data->add_pending_head, next_hop);
+
+    return removed;
 }
 
 bool umac_relay_table_remove_done(struct umac_relay_data *data, const uint8_t *da)

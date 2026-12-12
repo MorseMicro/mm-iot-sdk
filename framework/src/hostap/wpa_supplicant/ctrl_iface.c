@@ -64,9 +64,9 @@
 #include "nan_usd.h"
 #include "pr_supplicant.h"
 
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 #include "morse.h"
-#endif /* FIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 
 #ifdef __NetBSD__
 #include <net/if_ether.h>
@@ -907,6 +907,13 @@ static int wpa_supplicant_ctrl_iface_set(struct wpa_supplicant *wpa_s,
 		wpa_s->dpp_discard_public_action = atoi(value);
 	} else if (os_strcasecmp(cmd, "dpp_test") == 0) {
 		dpp_test = atoi(value);
+	} else if (os_strcasecmp(cmd, "dpp_test_tx_noack") == 0) {
+		ret = wpas_dpp_test_set_fault(value, &wpa_s->dpp_test_tx_noack,
+					      NULL);
+	} else if (os_strcasecmp(cmd, "dpp_test_tx_status_delay") == 0) {
+		ret = wpas_dpp_test_set_fault(
+			value, &wpa_s->dpp_test_tx_status_delay,
+			&wpa_s->dpp_test_tx_status_delay_ms);
 #endif /* CONFIG_DPP */
 	} else if (os_strcasecmp(cmd, "eapol_2_key_info_set_mask") == 0) {
 		wpa_s->eapol_2_key_info_set_mask = strtoul(value, NULL, 0x10);
@@ -3126,6 +3133,13 @@ static char * wpa_supplicant_wps_ie_txt(struct wpa_supplicant *wpa_s,
 #endif /* CONFIG_WPS */
 }
 
+#ifdef CONFIG_MORSE_WORLD_SCAN
+/* Return True if doing a worldwide scan */
+static bool scan_result_show_country(struct wpa_supplicant *wpa_s)
+{
+	return wpa_s->conf->country[0] == '0' && wpa_s->conf->country[1] == '0';
+}
+#endif /* CONFIG_MORSE_WORLD_SCAN */
 
 /* Format one result on one text line into a buffer. */
 static int wpa_supplicant_ctrl_iface_scan_result(
@@ -3135,6 +3149,9 @@ static int wpa_supplicant_ctrl_iface_scan_result(
 	char *pos, *end;
 	int ret;
 	const u8 *ie, *ie2, *p2p, *mesh, *owe, *rsnxe;
+#ifdef CONFIG_MORSE_WORLD_SCAN
+	const u8 *country;
+#endif /* CONFIG_MORSE_WORLD_SCAN */
 
 	mesh = wpa_bss_get_ie(bss, WLAN_EID_MESH_ID);
 	p2p = wpa_bss_get_vendor_ie(bss, P2P_IE_VENDOR_TYPE);
@@ -3278,11 +3295,38 @@ static int wpa_supplicant_ctrl_iface_scan_result(
 		pos += ret;
 	}
 
+#ifdef CONFIG_MORSE_WORLD_SCAN
+	if (scan_result_show_country(wpa_s)) {
+		country = wpa_bss_get_ie(bss, WLAN_EID_COUNTRY);
+		if (!country)
+			country = wpa_bss_get_ie_beacon(bss, WLAN_EID_COUNTRY);
+	} else {
+		country = NULL;
+	}
+#endif /* CONFIG_MORSE_WORLD_SCAN */
+
 	ret = os_snprintf(pos, end - pos, "\t%s",
 			  wpa_ssid_txt(bss->ssid, bss->ssid_len));
 	if (os_snprintf_error(end - pos, ret))
 		return -1;
 	pos += ret;
+
+#ifdef CONFIG_MORSE_WORLD_SCAN
+	if (country) {
+		ret = os_snprintf(pos, end - pos, "\t");
+		if (os_snprintf_error(end - pos, ret))
+			return -1;
+		pos += ret;
+
+		if (country[1] >= 2) {
+			ret = os_snprintf(pos, end - pos, "[%c%c]",
+					  country[2], country[3]);
+			if (os_snprintf_error(end - pos, ret))
+				return -1;
+			pos += ret;
+		}
+	}
+#endif /* CONFIG_MORSE_WORLD_SCAN */
 
 	ret = os_snprintf(pos, end - pos, "\n");
 	if (os_snprintf_error(end - pos, ret))
@@ -3302,8 +3346,14 @@ static int wpa_supplicant_ctrl_iface_scan_results(
 
 	pos = buf;
 	end = buf + buflen;
+#ifdef CONFIG_MORSE_WORLD_SCAN
+	ret = os_snprintf(pos, end - pos,
+			  "bssid / frequency / signal level / flags / ssid%s\n",
+			  scan_result_show_country(wpa_s) ? " / country" : "");
+#else /* CONFIG_MORSE_WORLD_SCAN */
 	ret = os_snprintf(pos, end - pos, "bssid / frequency / signal level / "
 			  "flags / ssid\n");
+#endif /* CONFIG_MORSE_WORLD_SCAN */
 	if (os_snprintf_error(end - pos, ret))
 		return pos - buf;
 	pos += ret;
@@ -9314,7 +9364,7 @@ static int wpas_ctrl_radio_work_add(struct wpa_supplicant *wpa_s, char *cmd,
 		wpa_s->ext_work_id++;
 	ework->id = wpa_s->ext_work_id;
 
-	if (radio_add_work(wpa_s, freq, ework->type, 0, wpas_ctrl_radio_work_cb,
+	if (radio_add_work(wpa_s, freq, 0, ework->type, 0, wpas_ctrl_radio_work_cb,
 			   ework) < 0) {
 		os_free(ework);
 		return -1;
@@ -9645,15 +9695,19 @@ done:
 #ifdef CONFIG_TESTING_OPTIONS
 
 static void wpas_ctrl_iface_mgmt_tx_cb(struct wpa_supplicant *wpa_s,
-				       unsigned int freq, const u8 *dst,
+				       unsigned int freq,
+				       unsigned int freq_offset,
+				       const u8 *dst,
 				       const u8 *src, const u8 *bssid,
 				       const u8 *data, size_t data_len,
 				       enum offchannel_send_action_result
 				       result)
 {
-	wpa_msg(wpa_s, MSG_INFO, "MGMT-TX-STATUS freq=%u dst=" MACSTR
-		" src=" MACSTR " bssid=" MACSTR " result=%s",
-		freq, MAC2STR(dst), MAC2STR(src), MAC2STR(bssid),
+	wpa_msg(wpa_s, MSG_INFO, "MGMT-TX-STATUS freq=%u freq_offset=%u"
+		" dst=" MACSTR " src=" MACSTR " bssid=" MACSTR
+		" result=%s",
+		freq, freq_offset,
+		MAC2STR(dst), MAC2STR(src), MAC2STR(bssid),
 		result == OFFCHANNEL_SEND_ACTION_SUCCESS ?
 		"SUCCESS" : (result == OFFCHANNEL_SEND_ACTION_NO_ACK ?
 			     "NO_ACK" : "FAILED"));
@@ -9666,10 +9720,10 @@ static int wpas_ctrl_iface_mgmt_tx(struct wpa_supplicant *wpa_s, char *cmd)
 	size_t len;
 	u8 *buf, da[ETH_ALEN], bssid[ETH_ALEN];
 	int res, used;
-	int freq = 0, no_cck = 0, wait_time = 0;
+	int freq = 0, freq_offset = 0, no_cck = 0, wait_time = 0;
 
-	/* <DA> <BSSID> [freq=<MHz>] [wait_time=<ms>] [no_cck=1]
-	 *    <action=Action frame payload> */
+	/* <DA> <BSSID> [freq=<MHz>] [freq_offset=<KHz>] [wait_time=<ms>]
+	 *    [no_cck=1] <action=Action frame payload> */
 
 	wpa_printf(MSG_DEBUG, "External MGMT TX: %s", cmd);
 
@@ -9689,6 +9743,12 @@ static int wpas_ctrl_iface_mgmt_tx(struct wpa_supplicant *wpa_s, char *cmd)
 	if (param) {
 		param += 6;
 		freq = atoi(param);
+	}
+
+	param = os_strstr(pos, " freq_offset=");
+	if (param) {
+		param += 13;
+		freq_offset = atoi(param);
 	}
 
 	param = os_strstr(pos, " no_cck=");
@@ -9722,7 +9782,8 @@ static int wpas_ctrl_iface_mgmt_tx(struct wpa_supplicant *wpa_s, char *cmd)
 		return -1;
 	}
 
-	res = offchannel_send_action(wpa_s, freq, da, wpa_s->own_addr, bssid,
+	res = offchannel_send_action(wpa_s, freq, freq_offset, da,
+				     wpa_s->own_addr, bssid,
 				     buf, len, wait_time,
 				     wpas_ctrl_iface_mgmt_tx_cb, no_cck);
 	os_free(buf);
@@ -10555,7 +10616,7 @@ static int wpas_ctrl_resend_assoc(struct wpa_supplicant *wpa_s)
 	params.ssid = wpa_s->sme.ssid;
 	params.ssid_len = wpa_s->sme.ssid_len;
 	params.freq.freq = wpa_s->sme.freq;
-	params.freq.freq_khz = wpa_s->sme.freq_khz;
+	params.freq.freq_offset = wpa_s->sme.freq_offset;
 	if (wpa_s->last_assoc_req_wpa_ie) {
 		params.wpa_ie = wpabuf_head(wpa_s->last_assoc_req_wpa_ie);
 		params.wpa_ie_len = wpabuf_len(wpa_s->last_assoc_req_wpa_ie);
@@ -12725,12 +12786,12 @@ static int wpas_ctrl_nan_publish(struct wpa_supplicant *wpa_s, char *cmd,
 	params.solicited = true;
 	/* USD shall require FSD without GAS */
 	params.fsd = true;
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	params.freq = morse_s1g_get_first_center_freq_for_country(wpa_s->conf->country);
 	params.freq = morse_convert_s1g_freq_to_ht_freq(params.freq, wpa_s->conf->country);
 #else
 	params.freq = NAN_USD_DEFAULT_FREQ;
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 
 	while ((token = str_token(cmd, " ", &context))) {
 		if (os_strncmp(token, "service_name=", 13) == 0) {
@@ -12745,10 +12806,10 @@ static int wpas_ctrl_nan_publish(struct wpa_supplicant *wpa_s, char *cmd,
 
 		if (os_strncmp(token, "freq=", 5) == 0) {
 			params.freq = atoi(token + 5);
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 			params.freq = morse_convert_s1g_freq_to_ht_freq(params.freq,
 								wpa_s->conf->country);
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 			continue;
 		}
 
@@ -12769,10 +12830,10 @@ static int wpas_ctrl_nan_publish(struct wpa_supplicant *wpa_s, char *cmd,
 
 			while (pos && pos[0]) {
 				int freq = atoi(pos);
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 				freq = morse_convert_s1g_freq_to_ht_freq(freq,
 								wpa_s->conf->country);
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 				int_array_add_unique(&freq_list, freq);
 				pos = os_strchr(pos, ',');
 				if (pos)
@@ -12941,12 +13002,12 @@ static int wpas_ctrl_nan_subscribe(struct wpa_supplicant *wpa_s, char *cmd,
 	bool p2p = false;
 
 	os_memset(&params, 0, sizeof(params));
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	params.freq = morse_s1g_get_first_center_freq_for_country(wpa_s->conf->country);
 	params.freq = morse_convert_s1g_freq_to_ht_freq(params.freq, wpa_s->conf->country);
 #else
 	params.freq = NAN_USD_DEFAULT_FREQ;
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 
 	while ((token = str_token(cmd, " ", &context))) {
 		if (os_strncmp(token, "service_name=", 13) == 0) {
@@ -12966,10 +13027,10 @@ static int wpas_ctrl_nan_subscribe(struct wpa_supplicant *wpa_s, char *cmd,
 
 		if (os_strncmp(token, "freq=", 5) == 0) {
 			params.freq = atoi(token + 5);
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 			params.freq = morse_convert_s1g_freq_to_ht_freq(params.freq,
 									wpa_s->conf->country);
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 			continue;
 		}
 
@@ -12990,10 +13051,10 @@ static int wpas_ctrl_nan_subscribe(struct wpa_supplicant *wpa_s, char *cmd,
 
 			while (pos && pos[0]) {
 				int freq = atoi(pos);
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 				freq = morse_convert_s1g_freq_to_ht_freq(freq,
 									wpa_s->conf->country);
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 				int_array_add_unique(&freq_list, freq);
 				pos = os_strchr(pos, ',');
 				if (pos)

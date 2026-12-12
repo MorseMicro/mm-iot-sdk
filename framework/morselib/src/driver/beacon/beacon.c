@@ -51,12 +51,7 @@ static int morse_beacon_work_(struct driver_data *driverd)
             return -MM_EINVAL;
         }
 
-        struct morse_skbq *mq = driverd->cfg->ops->skbq_bcn_tc_q(driverd);
-        if (!mq)
-        {
-            MMLOG_ERR("Failed to find beacon mq\n");
-            return -MM_EINVAL;
-        }
+        struct morse_skbq *mq = &driverd->chip_if.beacon_q;
 
         MMLOG_VRB("Sending beacon to SKBQ\n");
         return morse_skbq_mmpkt_tx(mq, beacon, MORSE_SKB_CHAN_BEACON);

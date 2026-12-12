@@ -52,6 +52,12 @@ BUILD_DEFINES += MAX_NUM_MLO_LINKS=1
 BUILD_DEFINES += WPA_SUPPLICANT_CLEANUP_INTERVAL=120
 BUILD_DEFINES += MM_IOT
 
+# Cache derived SAE PTs across connections and the AP/STA interfaces.
+# Set SUPPLICANT_NO_SAE_PT_CACHE to opt out.
+ifeq ($(SUPPLICANT_NO_SAE_PT_CACHE),)
+BUILD_DEFINES += CONFIG_SAE_PT_CACHE=1
+endif
+
 # We're using hostap/src/crypto/aes-unwrap.c
 BUILD_DEFINES += CONFIG_OPENSSL_INTERNAL_AES_WRAP=1
 

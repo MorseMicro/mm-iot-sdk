@@ -9,8 +9,6 @@
 #include "mmosal.h"
 #include "umac/datapath/umac_datapath.h"
 
-#define MORSE_DEFAULT_TXOP_MAX_US (15008)
-
 #define MORSE_DEFAULT_CONTENTION_WINDOW_MIN 15
 
 #define MORSE_DEFAULT_CONTENTION_WINDOW_MAX 1023

@@ -909,7 +909,7 @@ int wpas_dpp_auth_init(struct wpa_supplicant *wpa_s, const char *cmd)
 		return -1;
 	}
 
-#if defined(CONFIG_DPP2) && !defined (MM_IOT_DPP_DISABLE_TCP)
+#if defined(CONFIG_DPP2) && !defined(MM_IOT_DPP_DISABLE_TCP)
 	pos = os_strstr(cmd, " tcp_port=");
 	if (pos) {
 		pos += 10;
@@ -1377,7 +1377,7 @@ static void wpas_dpp_rx_auth_req(struct wpa_supplicant *wpa_s, const u8 *src,
 	wpa_s->dpp_tx_chan_change = false;
 
 	MORSE_DPP_EVT_CALL(MORSE_DPP_EVT_AUTH_REQ_RX, auth_req_rx,
-	                   .peer_mac = src);
+			   .peer_mac = src);
 	wpas_dpp_tx_auth_resp(wpa_s);
 }
 
@@ -1465,7 +1465,7 @@ static struct wpa_ssid * wpas_dpp_add_network(struct wpa_supplicant *wpa_s,
 			return NULL;
 		}
 #else /* CONFIG_SAE */
-		wpa_printf(MSG_DEBUG, "DPP: SAE not supported in the build");
+		wpa_printf(MSG_INFO, "DPP: SAE not supported in the build");
 		return NULL;
 #endif /* CONFIG_SAE */
 	}
@@ -1584,7 +1584,7 @@ static struct wpa_ssid * wpas_dpp_add_network(struct wpa_supplicant *wpa_s,
 		}
 	}
 
-#if defined(CONFIG_DPP2) && defined(IEEE8021X_EAPOL) && !defined (MM_IOT_DPP_DISABLE_DOT1X)
+#if defined(CONFIG_DPP2) && defined(IEEE8021X_EAPOL) && !defined(MM_IOT_DPP_DISABLE_DOT1X)
 	if (conf->akm == DPP_AKM_DOT1X) {
 		int i;
 		char name[100], blobname[128];
@@ -1711,7 +1711,7 @@ static int wpas_dpp_process_config(struct wpa_supplicant *wpa_s,
 #ifndef CONFIG_NO_CONFIG_WRITE
 	if (wpa_s->conf->update_config &&
 	    wpa_config_write(wpa_s->confname, wpa_s->conf))
-		wpa_printf(MSG_DEBUG, "DPP: Failed to update configuration");
+		wpa_printf(MSG_INFO, "DPP: Failed to update configuration");
 #endif /* CONFIG_NO_CONFIG_WRITE */
 
 	return 0;
@@ -1881,7 +1881,7 @@ static int wpas_dpp_handle_config_obj(struct wpa_supplicant *wpa_s,
 #endif /* CONFIG_DPP3 */
 
 	MORSE_DPP_EVT_CALL(MORSE_DPP_EVT_CONF_RECEIVED, conf_received,
-	                   .conf_obj = conf);
+			   .conf_obj = conf);
 
 	return wpas_dpp_process_config(wpa_s, auth, conf);
 }
@@ -2169,7 +2169,7 @@ static void wpas_dpp_auth_success(struct wpa_supplicant *wpa_s, int initiator)
 	wpa_printf(MSG_DEBUG, "DPP: Authentication succeeded");
 	dpp_notify_auth_success(wpa_s->dpp_auth, initiator);
 	MORSE_DPP_EVT_CALL(MORSE_DPP_EVT_AUTH_SUCCESS, auth_success,
-	                   .initiator = initiator);
+			   .initiator = initiator);
 #ifdef CONFIG_TESTING_OPTIONS
 	if (dpp_test == DPP_TEST_STOP_AT_AUTH_CONF) {
 		wpa_printf(MSG_INFO,
@@ -3227,7 +3227,7 @@ static int wpas_dpp_pkex_init(struct wpa_supplicant *wpa_s,
 	pkex->forced_ver = ver != PKEX_VER_AUTO;
 
 	if (ipaddr) {
-#if defined (CONFIG_DPP2) && !defined (MM_IOT_DPP_DISABLE_TCP)
+#if defined(CONFIG_DPP2) && !defined(MM_IOT_DPP_DISABLE_TCP)
 		return dpp_tcp_pkex_init(wpa_s->dpp, pkex, ipaddr, tcp_port,
 					 wpa_s, wpa_s, wpas_dpp_pkex_done);
 #else /* CONFIG_DPP2 */
@@ -3430,7 +3430,7 @@ wpas_dpp_rx_pkex_exchange_req(struct wpa_supplicant *wpa_s, const u8 *src,
 		return;
 	}
 
-#if defined (CONFIG_DPP2) && !defined (MM_IOT_DPP_DISABLE_TCP)
+#if defined(CONFIG_DPP2) && !defined(MM_IOT_DPP_DISABLE_TCP)
 	if (dpp_controller_is_own_pkex_req(wpa_s->dpp, buf, len)) {
 		wpa_printf(MSG_DEBUG,
 			   "DPP: PKEX Exchange Request is from local Controller - ignore request");
@@ -4886,7 +4886,7 @@ int wpas_dpp_pkex_add(struct wpa_supplicant *wpa_s, const char *cmd)
 #endif /* CONFIG_DPP3 */
 	int tcp_port = DPP_TCP_PORT;
 	struct hostapd_ip_addr *ipaddr = NULL;
-#if defined(CONFIG_DPP2) && !defined (MM_IOT_DPP_DISABLE_TCP)
+#if defined(CONFIG_DPP2) && !defined(MM_IOT_DPP_DISABLE_TCP)
 	struct hostapd_ip_addr ipaddr_buf;
 	char *addr;
 

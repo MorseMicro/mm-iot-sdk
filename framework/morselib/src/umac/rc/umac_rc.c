@@ -410,7 +410,6 @@ void umac_rc_init_rate_table_mgmt(struct umac_data *umacd,
     table->rates[1].rate = MMRC_MCS_UNUSED;
     table->rates[2].rate = MMRC_MCS_UNUSED;
     table->rates[3].rate = MMRC_MCS_UNUSED;
-    apply_rate_table_overrides(umacd, table);
     apply_mcs10_mode(umacd, table);
     umac_rc_dump_rate_table(table);
 }
@@ -502,7 +501,7 @@ struct mmwlan_rc_stats *umac_rc_get_rc_stats(struct umac_sta_data *stad)
 
     memset(stats, 0, sizeof(*stats));
 
-    stats->n_entries = rows_from_sta_caps(&(sta_data->reference_table->caps));
+    stats->n_entries = sta_data->reference_table->row_count;
 
     stats->rate_info = (uint32_t *)mmosal_malloc(stats->n_entries * sizeof(uint32_t));
     stats->total_sent = (uint32_t *)mmosal_malloc(stats->n_entries * sizeof(uint32_t));
@@ -514,8 +513,7 @@ struct mmwlan_rc_stats *umac_rc_get_rc_stats(struct umac_sta_data *stad)
         goto cleanup;
     }
 
-    uint8_t i;
-    for (i = 0; i < stats->n_entries; i++)
+    for (size_t i = 0; i < stats->n_entries; i++)
     {
         struct mmrc_rate rate_info = get_rate_row(sta_data->reference_table, i);
         stats->rate_info[i] = (rate_info.bw << MMWLAN_RC_STATS_RATE_INFO_BW_OFFSET) |

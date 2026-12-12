@@ -158,76 +158,11 @@ void pageset_unlock(struct morse_pageset *pageset)
     atomic_clear_bit_unlock(0, &pageset->access_lock);
 }
 
-static inline struct morse_skbq *skbq_pageset_tc_q_from_aci(struct driver_data *driverd, int aci)
-{
-    struct morse_pageset *pageset = driverd->chip_if->to_chip_pageset;
-
-    if (!pageset)
-    {
-        return NULL;
-    }
-
-    if (aci >= (int)ARRAY_SIZE(pageset->data_qs))
-    {
-        return NULL;
-    }
-
-    return &pageset->data_qs[aci];
-}
-
-static inline struct morse_skbq *pageset2cmdq(struct morse_pageset *pageset)
-{
-    return &pageset->cmd_q;
-}
-
-static struct morse_skbq *skbq_pageset_cmd_tc_q(struct driver_data *driverd)
-{
-    return (driverd->chip_if->to_chip_pageset) ? &driverd->chip_if->to_chip_pageset->cmd_q : NULL;
-}
-
-static struct morse_skbq *skbq_pageset_bcn_tc_q(struct driver_data *driverd)
-{
-    return (driverd->chip_if->to_chip_pageset) ? &driverd->chip_if->to_chip_pageset->beacon_q :
-                                                 NULL;
-}
-
-static struct morse_skbq *skbq_pageset_mgmt_tc_q(struct driver_data *driverd)
-{
-    return (driverd->chip_if->to_chip_pageset) ? &driverd->chip_if->to_chip_pageset->mgmt_q : NULL;
-}
-
-static struct morse_skbq *skbq_pageset_get_rx_data_q(struct driver_data *driverd)
-{
-    const int rx_data_queue = 0;
-
-    return (driverd->chip_if && driverd->chip_if->from_chip_pageset) ?
-               &driverd->chip_if->from_chip_pageset->data_qs[rx_data_queue] :
-               NULL;
-}
-
-static int morse_pageset_get_rx_buffered_count(struct driver_data *driverd)
-{
-    struct morse_skbq *skbq = skbq_pageset_get_rx_data_q(driverd);
-
-    if (!skbq)
-    {
-        return 0;
-    }
-
-    return skbq->skbq.len;
-}
-
 const struct chip_if_ops morse_pageset_hw_ops = {
     .init = morse_pager_hw_pagesets_init,
-    .skbq_get_tx_buffered_count = morse_pagesets_get_tx_buffered_count,
     .finish = morse_pager_hw_pagesets_finish,
-    .skbq_bcn_tc_q = skbq_pageset_bcn_tc_q,
-    .skbq_mgmt_tc_q = skbq_pageset_mgmt_tc_q,
-    .skbq_cmd_tc_q = skbq_pageset_cmd_tc_q,
-    .skbq_tc_q_from_aci = skbq_pageset_tc_q_from_aci,
     .chip_if_handle_irq = morse_pager_irq_handler,
     .chip_if_work = morse_pagesets_work,
-    .tx_stale_work = morse_pagesets_stale_tx_work,
 };
 
 static bool morse_pageset_page_is_cached(struct morse_pageset *pageset, struct morse_page *page)
@@ -253,7 +188,7 @@ static bool morse_pageset_page_is_cached(struct morse_pageset *pageset, struct m
 
 static void morse_pageset_to_chip_return_handler_no_lock(struct driver_data *driverd)
 {
-    struct morse_pageset *pageset = driverd->chip_if->to_chip_pageset;
+    struct morse_pageset *pageset = &driverd->chip_if.to_chip_pageset;
     struct morse_pager *pager = pageset->return_pager;
     struct morse_page page;
     int ret;
@@ -312,7 +247,7 @@ exit:
 
 static void morse_pageset_to_chip_return_handler(struct driver_data *driverd, bool have_lock)
 {
-    struct morse_pageset *pageset = driverd->chip_if->to_chip_pageset;
+    struct morse_pageset *pageset = &driverd->chip_if.to_chip_pageset;
 
     if (!have_lock)
     {
@@ -520,7 +455,7 @@ static int morse_pageset_read(struct morse_pageset *pageset)
     struct mmpktview *view;
     struct morse_pager *return_pager = pageset->return_pager;
     struct morse_pager *populated_pager = pageset->populated_pager;
-    struct morse_chip_if_state *chip_if = driverd->chip_if;
+    struct morse_chip_if_state *chip_if = &driverd->chip_if;
     struct morse_page page = { .addr = 0, .size_bytes = 0 };
     struct morse_buff_skb_header *hdr;
     uint32_t mmpkt_len;
@@ -528,7 +463,7 @@ static int morse_pageset_read(struct morse_pageset *pageset)
     uint8_t *buf;
     const int max_checksum_rounds = 2;
     int count = 0;
-    bool checksum_valid = !(driverd->chip_if->validate_skb_checksum);
+    bool checksum_valid = !(driverd->chip_if.validate_skb_checksum);
     enum mmhal_wlan_pkt_class pkt_class = MMHAL_WLAN_PKT_DATA_TID0;
 
     ret = morse_pageset_get_next_page(populated_pager, chip_if, &page, &pkt_class);
@@ -714,7 +649,7 @@ static void morse_pageset_tx(struct morse_pageset *pageset, struct morse_skbq *m
         return;
     }
 
-    if (mq == &pageset->cmd_q)
+    if (mq == &pageset->driverd->chip_if.cmd_q)
     {
         morse_skbq_purge(mq, &mq->pending);
     }
@@ -776,7 +711,7 @@ static bool morse_pageset_tx_data_handler(struct morse_pageset *pageset)
 
     for (aci = MORSE_ACI_VO; aci >= 0; aci--)
     {
-        struct morse_skbq *data_q = skbq_pageset_tc_q_from_aci(driverd, aci);
+        struct morse_skbq *data_q = skbq_tc_q_from_aci(driverd, aci);
 
         if (!driver_is_data_tx_allowed(driverd))
         {
@@ -796,29 +731,29 @@ static bool morse_pageset_tx_data_handler(struct morse_pageset *pageset)
     return ((count > 0) && driver_is_data_tx_allowed(driverd));
 }
 
-static bool morse_pageset_tx_cmd_handler(struct morse_pageset *pageset)
+static bool morse_pageset_tx_cmd_handler(struct morse_chip_if_state *chip_if)
 {
-    struct morse_skbq *cmd_q = pageset2cmdq(pageset);
+    struct morse_skbq *cmd_q = &chip_if->cmd_q;
 
-    morse_pageset_tx(pageset, cmd_q);
+    morse_pageset_tx(&chip_if->to_chip_pageset, cmd_q);
 
     return (morse_skbq_count(cmd_q) > 0);
 }
 
-static bool morse_pageset_tx_beacon_handler(struct morse_pageset *pageset)
+static bool morse_pageset_tx_beacon_handler(struct morse_chip_if_state *chip_if)
 {
-    struct morse_skbq *beacon_q = &pageset->beacon_q;
+    struct morse_skbq *beacon_q = &chip_if->beacon_q;
 
-    morse_pageset_tx(pageset, beacon_q);
+    morse_pageset_tx(&chip_if->to_chip_pageset, beacon_q);
 
     return (morse_skbq_count(beacon_q) > 0);
 }
 
-static bool morse_pageset_tx_mgmt_handler(struct morse_pageset *pageset)
+static bool morse_pageset_tx_mgmt_handler(struct morse_chip_if_state *chip_if)
 {
-    struct morse_skbq *mgmt_q = &pageset->mgmt_q;
+    struct morse_skbq *mgmt_q = &chip_if->mgmt_q;
 
-    morse_pageset_tx(pageset, mgmt_q);
+    morse_pageset_tx(&chip_if->to_chip_pageset, mgmt_q);
 
     return (morse_skbq_count(mgmt_q) > 0);
 }
@@ -860,43 +795,6 @@ static bool morse_pageset_rx_handler(struct morse_pageset *pageset)
     }
 }
 
-void morse_pagesets_stale_tx_work(struct driver_data *driverd)
-{
-    size_t i;
-    int flushed = 0;
-    struct morse_pageset *tx_pageset;
-
-    bool pending = driver_task_notification_check_and_clear(driverd, DRV_EVT_STALE_TX_STATUS_PEND);
-
-    if (!pending ||
-        !driverd->chip_if ||
-        !driverd->chip_if->to_chip_pageset ||
-        !driverd->stale_status.enabled)
-    {
-        return;
-    }
-
-    tx_pageset = driverd->chip_if->to_chip_pageset;
-    flushed += morse_skbq_check_for_stale_tx(&tx_pageset->beacon_q);
-    flushed += morse_skbq_check_for_stale_tx(&tx_pageset->mgmt_q);
-
-    for (i = 0; i < ARRAY_SIZE(tx_pageset->data_qs); i++)
-    {
-        flushed += morse_skbq_check_for_stale_tx(&tx_pageset->data_qs[i]);
-    }
-
-    if (flushed)
-    {
-        MMLOG_DBG("Flushed %d stale TX SKBs\n", flushed);
-        PAGESET_TRACE("flushed %u", flushed);
-
-        if (!driverd->ps.suspended && (morse_pagesets_get_tx_buffered_count(driverd) == 0))
-        {
-            driver_task_notify_event(driverd, DRV_EVT_PS_DELAYED_EVAL_PEND);
-        }
-    }
-}
-
 void morse_pagesets_work(struct driver_data *driverd)
 {
     bool network_activity = false;
@@ -915,17 +813,12 @@ void morse_pagesets_work(struct driver_data *driverd)
 
     if (driver_task_notification_check_and_clear(driverd, DRV_EVT_RX_PEND))
     {
-        int buffered = morse_pageset_get_rx_buffered_count(driverd);
-
-        if (morse_pageset_rx_handler(driverd->chip_if->from_chip_pageset))
+        if (morse_pageset_rx_handler(&driverd->chip_if.from_chip_pageset))
         {
             driver_task_notify_event(driverd, DRV_EVT_RX_PEND);
         }
 
-        if (morse_pageset_get_rx_buffered_count(driverd) > buffered)
-        {
-            network_activity = true;
-        }
+        network_activity = true;
     }
 
     if (driver_task_notification_check_and_clear(driverd, DRV_EVT_PAGE_RETURN_PEND))
@@ -937,7 +830,7 @@ void morse_pagesets_work(struct driver_data *driverd)
     if (driver_task_notification_check_and_clear(driverd, DRV_EVT_TX_COMMAND_PEND))
     {
         MMLOG_INF("TX command pending\n");
-        if (morse_pageset_tx_cmd_handler(driverd->chip_if->to_chip_pageset))
+        if (morse_pageset_tx_cmd_handler(&driverd->chip_if))
         {
             driver_task_schedule_notification(driverd, DRV_EVT_TX_COMMAND_PEND, 10);
         }
@@ -945,7 +838,7 @@ void morse_pagesets_work(struct driver_data *driverd)
 
     if (driver_task_notification_check_and_clear(driverd, DRV_EVT_TX_BEACON_PEND))
     {
-        if (morse_pageset_tx_beacon_handler(driverd->chip_if->to_chip_pageset))
+        if (morse_pageset_tx_beacon_handler(&driverd->chip_if))
         {
             driver_task_schedule_notification(driverd, DRV_EVT_TX_BEACON_PEND, 1);
         }
@@ -954,7 +847,7 @@ void morse_pagesets_work(struct driver_data *driverd)
     if (driver_task_notification_check_and_clear(driverd, DRV_EVT_TX_MGMT_PEND))
     {
         network_activity = true;
-        if (morse_pageset_tx_mgmt_handler(driverd->chip_if->to_chip_pageset))
+        if (morse_pageset_tx_mgmt_handler(&driverd->chip_if))
         {
             driver_task_schedule_notification(driverd, DRV_EVT_TX_MGMT_PEND, 2);
         }
@@ -980,7 +873,7 @@ void morse_pagesets_work(struct driver_data *driverd)
     if (driver_task_notification_check_and_clear(driverd, DRV_EVT_TX_DATA_PEND))
     {
         network_activity = true;
-        if (morse_pageset_tx_data_handler(driverd->chip_if->to_chip_pageset))
+        if (morse_pageset_tx_data_handler(&driverd->chip_if.to_chip_pageset))
         {
             driver_task_schedule_notification(driverd, DRV_EVT_TX_DATA_PEND, 2);
         }
@@ -997,109 +890,25 @@ void morse_pagesets_work(struct driver_data *driverd)
 
 int morse_pageset_init(struct driver_data *driverd,
                        struct morse_pageset *pageset,
-                       uint8_t flags,
                        struct morse_pager *populated_pager,
                        struct morse_pager *return_pager)
 {
-    size_t i;
-
     PAGESET_TRACE_INIT();
 
     driverd->pageset_consec_failure_cnt = 0;
 
     pageset->driverd = driverd;
-    pageset->flags = flags;
     pageset->populated_pager = populated_pager;
     pageset->return_pager = return_pager;
-    driverd->chip_if->active_chip_if = MORSE_CHIP_IF_PAGESET;
 
     INIT_PAGE_FIFO(pageset->reserved_pages, CMD_RSVED_FIFO_LEN);
     INIT_PAGE_FIFO(pageset->cached_pages, CACHED_PAGES_FIFO_LEN);
-    if (pageset->flags & MORSE_CHIP_IF_FLAGS_DATA)
-    {
-        morse_skbq_init(driverd,
-                        pageset->flags & MORSE_PAGER_FLAGS_DIR_TO_HOST,
-                        &pageset->beacon_q,
-                        MORSE_CHIP_IF_FLAGS_DATA);
-
-        morse_skbq_init(driverd,
-                        pageset->flags & MORSE_PAGER_FLAGS_DIR_TO_HOST,
-                        &pageset->mgmt_q,
-                        MORSE_CHIP_IF_FLAGS_DATA);
-
-        for (i = 0; i < ARRAY_SIZE(pageset->data_qs); i++)
-        {
-            morse_skbq_init(driverd,
-                            pageset->flags & MORSE_PAGER_FLAGS_DIR_TO_HOST,
-                            &pageset->data_qs[i],
-                            MORSE_CHIP_IF_FLAGS_DATA);
-        }
-    }
-
-    if (pageset->flags & MORSE_CHIP_IF_FLAGS_COMMAND)
-    {
-        morse_skbq_init(driverd,
-                        pageset->flags & MORSE_PAGER_FLAGS_DIR_TO_HOST,
-                        &pageset->cmd_q,
-                        MORSE_CHIP_IF_FLAGS_COMMAND);
-    }
-
-    populated_pager->parent = pageset;
-    return_pager->parent = pageset;
 
     return 0;
 }
 
 void morse_pageset_finish(struct morse_pageset *pageset)
 {
-    size_t i;
-
     pageset->return_pager = NULL;
     pageset->populated_pager = NULL;
-
-    if (pageset->flags & MORSE_CHIP_IF_FLAGS_DATA)
-    {
-        morse_skbq_finish(&pageset->beacon_q);
-        morse_skbq_finish(&pageset->mgmt_q);
-        for (i = 0; i < ARRAY_SIZE(pageset->data_qs); i++)
-        {
-            morse_skbq_finish(&pageset->data_qs[i]);
-        }
-    }
-
-    if (pageset->flags & MORSE_CHIP_IF_FLAGS_COMMAND)
-    {
-        morse_skbq_finish(&pageset->cmd_q);
-    }
-}
-
-int morse_pagesets_get_tx_buffered_count(struct driver_data *driverd)
-{
-    size_t i;
-    int count = 0;
-    struct morse_pageset *tx_pageset;
-
-    if (!driverd->chip_if || !driverd->chip_if->to_chip_pageset)
-    {
-        return 0;
-    }
-
-    tx_pageset = driverd->chip_if->to_chip_pageset;
-    if (!(tx_pageset->flags & MORSE_CHIP_IF_FLAGS_DIR_TO_CHIP))
-    {
-        MMLOG_WRN("Invalid pager\n");
-        return 0;
-    }
-
-    count += tx_pageset->beacon_q.skbq.len + tx_pageset->beacon_q.pending.len;
-    count += tx_pageset->mgmt_q.skbq.len + tx_pageset->mgmt_q.pending.len;
-    count += tx_pageset->cmd_q.skbq.len + tx_pageset->cmd_q.pending.len;
-
-    for (i = 0; i < ARRAY_SIZE(tx_pageset->data_qs); i++)
-    {
-        count +=
-            morse_skbq_count_tx_ready(&tx_pageset->data_qs[i]) + tx_pageset->data_qs[i].pending.len;
-    }
-
-    return count;
 }

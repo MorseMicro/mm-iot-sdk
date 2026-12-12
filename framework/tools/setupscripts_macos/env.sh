@@ -91,4 +91,4 @@ fi
 unset MM_RET
 
 # MM-IoT-SDK Version
-export MMIOT_VERSION="2.14.3"
+export MMIOT_VERSION="2.15.1"

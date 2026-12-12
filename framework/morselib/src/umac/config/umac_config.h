@@ -10,6 +10,8 @@
 #include "umac/data/umac_data.h"
 #include "umac/ies/vendor_ie.h"
 
+#define MORSE_DEFAULT_TXOP_MAX_US (15008)
+
 void umac_config_init(struct umac_data *umacd);
 
 void umac_config_deinit(struct umac_data *umacd);

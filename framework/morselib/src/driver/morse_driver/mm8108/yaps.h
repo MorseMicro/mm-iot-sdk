@@ -10,8 +10,6 @@
 
 #include "driver/morse_driver/skbq.h"
 
-#define YAPS_TX_SKBQ_MAX 4
-
 #define test_bit(_n, _p) !!(_n & (1u << _p))
 
 extern const struct chip_if_ops morse_yaps_ops;
@@ -40,29 +38,11 @@ struct morse_yaps
     struct driver_data *driverd;
     struct morse_yaps_hw_aux_data *aux_data;
 
-    struct morse_skbq data_tx_qs[YAPS_TX_SKBQ_MAX];
-    struct morse_skbq beacon_q;
-    struct morse_skbq mgmt_q;
-    struct morse_skbq cmd_q;
-
-    struct
-    {
-        bool is_full;
-    } chip_queue_full;
-
-    uint8_t flags;
+    bool chip_queue_full;
 
     struct mmpkt *rx_scratch_pkt;
 };
 
-int morse_yaps_init(struct driver_data *driverd, struct morse_yaps *yaps, uint8_t flags);
-
-void morse_yaps_finish(struct morse_yaps *yaps);
+int morse_yaps_init(struct driver_data *driverd, struct morse_yaps *yaps);
 
 void morse_yaps_work(struct driver_data *driverd);
-
-void morse_yaps_stale_tx_work(struct driver_data *driverd);
-
-int morse_yaps_get_tx_status_pending_count(struct driver_data *driverd);
-
-int morse_yaps_get_tx_buffered_count(struct driver_data *driverd);

@@ -1518,9 +1518,6 @@ static const char *network_fields[] = {
 	"cac",
 	"backoffs",
 #endif
-#ifdef CONFIG_MORSE_STANDBY_MODE
-	"standby_session_dir",
-#endif
 #ifdef CONFIG_MORSE_KEEP_ALIVE_OFFLOAD
 	"vendor_keep_alive_offload",
 #endif

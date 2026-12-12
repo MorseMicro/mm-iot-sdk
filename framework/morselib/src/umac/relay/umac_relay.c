@@ -253,12 +253,7 @@ static enum mmwlan_status umac_relay_start_relay_ap(struct umac_data *umacd,
 static enum mmwlan_status umac_relay_stop_relay_ap(struct umac_data *umacd,
                                                    struct umac_relay_data *data)
 {
-    if (!has_relay_ap_registered(data))
-    {
-        return MMWLAN_UNAVAILABLE;
-    }
-
-    if (!umac_ap_enabled(umacd))
+    if (!has_relay_ap_registered(data) || !umac_ap_enabled(umacd))
     {
         return MMWLAN_SUCCESS;
     }
@@ -374,12 +369,19 @@ void umac_relay_emit_ies(struct umac_data *umacd,
         return;
     }
 
+    bool is_probe_req = (type == DOT11_FC_TYPE_MGMT && subtype == DOT11_FC_SUBTYPE_PROBE_REQ);
     bool is_probe_rsp = (type == DOT11_FC_TYPE_MGMT && subtype == DOT11_FC_SUBTYPE_PROBE_RSP);
     bool is_s1g_beacon = (type == DOT11_FC_TYPE_EXT && subtype == DOT11_FC_SUBTYPE_S1G_BEACON);
 
-    if (is_probe_rsp || is_s1g_beacon)
+    if (is_probe_req || is_probe_rsp || is_s1g_beacon)
     {
-        ie_morse_s1g_relay_build(umacd, buf);
+        uint8_t depth = data->depth;
+        if (is_probe_req)
+        {
+            uint8_t override_depth = umac_config_get_relay_depth_override(umacd);
+            depth = override_depth ? override_depth : MM_MIN(depth, data->recover_depth);
+        }
+        ie_morse_s1g_relay_build(umacd, buf, depth);
     }
 }
 
@@ -536,6 +538,13 @@ void umac_relay_process_data_frame(struct umac_sta_data *stad,
         return;
     }
 
+    const struct mmwlan_ap_args *ap_args = umac_ap_get_args(umacd);
+    if (ap_args != NULL && ap_args->client_isolation)
+    {
+        MMLOG_VRB("Client isolation enabled\n");
+        return;
+    }
+
     const uint8_t *da = dot11_get_da(&data_hdr->base);
     struct umac_sta_data *sta_mode_stad = umac_connection_get_stad(umacd);
     if (sta_mode_stad != NULL && umac_interface_addr_matches_mac_addr(sta_mode_stad, da))
@@ -639,51 +648,7 @@ void umac_relay_process_data_frame(struct umac_sta_data *stad,
         goto cleanup;
     }
 
-    if (ra != NULL)
-    {
-        MMLOG_VRB("Forwarding frame to DA " MM_MAC_ADDR_FMT " via " MM_MAC_ADDR_FMT
-                  " on VIF ID %u (rx tid=%u)\n",
-                  MM_MAC_ADDR_VAL(da),
-                  MM_MAC_ADDR_VAL(ra),
-                  vif_id,
-                  rx_tid);
-    }
-    else
-    {
-        MMLOG_VRB("Forwarding frame to DA " MM_MAC_ADDR_FMT " directly on VIF ID %u (rx tid=%u)\n",
-                  MM_MAC_ADDR_VAL(da),
-                  vif_id,
-                  rx_tid);
-    }
-
-    if (rx_tid > MMWLAN_MAX_QOS_TID)
-    {
-        rx_tid = MMWLAN_TX_DEFAULT_QOS_TID;
-    }
-
-    struct umac_8023_hdr *header_8023;
-    struct mmpkt *txbuf =
-        mmwlan_alloc_mmpkt_for_tx(sizeof(*header_8023) + mmpkt_get_data_length(rxbufview), rx_tid);
-    if (txbuf == NULL)
-    {
-        MMLOG_WRN("Unable to allocate mmmpkt for relaying\n");
-        goto cleanup;
-    }
-
-    struct mmpktview *txbufview = mmpkt_open(txbuf);
-
-    header_8023 = (struct umac_8023_hdr *)mmpkt_append(txbufview, sizeof(*header_8023));
-    umac_datapath_generate_8023_header(da, sa, llc_ethertype, header_8023);
-
-    mmpkt_append_data(txbufview, mmpkt_get_data_start(rxbufview), mmpkt_get_data_length(rxbufview));
-
-    mmpkt_close(&txbufview);
-
-    struct mmdrv_tx_metadata *tx_metadata = mmdrv_get_tx_metadata(txbuf);
-    tx_metadata->tid = rx_tid;
-    tx_metadata->vif_id = vif_id;
-
-    umac_datapath_tx_frame(umacd, txbuf, ENCRYPTION_ENABLED, ra);
+    umac_ap_forward_frame(umacd, da, sa, llc_ethertype, rx_tid, vif_id, ra, rxbufview);
 
 cleanup:
     if (*_rxbufview == NULL)
@@ -718,19 +683,14 @@ static void umac_relay_process_reachable_address_update(
     if (update_type == REACHABLE_ADDRESS_ADD)
     {
         bool ok = umac_relay_table_add(data, mac, initiator_mac, relay_capable);
-        if (!ok)
-        {
-            MMLOG_ERR("Out of space to append relay update\n");
-
-            MMOSAL_DEV_ASSERT(false);
-        }
+        MMOSAL_DEV_ASSERT(ok);
     }
     else
     {
         bool removed = umac_relay_table_remove(data, mac, initiator_mac);
         if (!removed)
         {
-            MMLOG_DBG("No matching entry to remove\n");
+            MMLOG_WRN("No matching entry to remove\n");
             return;
         }
     }
@@ -827,7 +787,8 @@ void umac_relay_process_s1g_action_frame(struct umac_sta_data *stad, struct mmpk
 }
 
 void umac_relay_handle_ap_sta_state(struct umac_sta_data *stad,
-                                    struct mmwlan_ap_sta_status *sta_status)
+                                    struct mmwlan_ap_sta_status *sta_status,
+                                    bool relay_capable)
 {
     struct umac_data *umacd = umac_sta_data_get_umacd(stad);
     struct umac_relay_data *data = umac_data_get_relay(umacd);
@@ -855,9 +816,23 @@ void umac_relay_handle_ap_sta_state(struct umac_sta_data *stad,
 
     umac_relay_process_reachable_address_update(stad,
                                                 update_type,
-                                                false,
+                                                relay_capable,
                                                 umac_interface_peek_mac_addr(stad),
                                                 sta_status->mac_addr);
+
+    if (update_type == REACHABLE_ADDRESS_REMOVE && relay_capable)
+    {
+        bool removed = umac_relay_table_remove_by_next_hop(data, sta_status->mac_addr);
+        if (removed)
+        {
+            MMLOG_INF("Relay update: removed entries via " MM_MAC_ADDR_FMT "\n",
+                      MM_MAC_ADDR_VAL(sta_status->mac_addr));
+            if (!is_root(data))
+            {
+                schedule_update(umacd, data);
+            }
+        }
+    }
 }
 
 void umac_relay_handle_ack_status(struct umac_data *umacd, struct mmpkt *pkt, bool frame_acked)
@@ -1041,4 +1016,35 @@ enum mmwlan_status umac_relay_remove_relay_ap(struct umac_data *umacd)
     return status;
 }
 
+bool umac_relay_should_ignore_probe_req(struct umac_data *umacd, struct mmpktview *rxbufview)
+{
+    struct umac_relay_data *data = umac_data_get_relay(umacd);
+    if (data == NULL)
+    {
+        return false;
+    }
+
+    if (data->depth == MMWLAN_RELAY_DEPTH_UNKNOWN)
+    {
+        return true;
+    }
+
+    const struct dot11_hdr *header = (const struct dot11_hdr *)mmpkt_get_data_start(rxbufview);
+    const uint8_t *ies = (const uint8_t *)header + sizeof(*header);
+    size_t ies_len = mmpkt_get_data_length(rxbufview) - sizeof(*header);
+
+    const struct dot11_ie_morse_s1g_relay *ie = ie_morse_s1g_relay_find(ies, ies_len);
+    if (ie != NULL && ie->depth <= data->depth)
+    {
+        return true;
+    }
+    return false;
+}
+
+bool umac_relay_should_ignore_ndp_probe_req(struct umac_data *umacd)
+{
+    struct umac_relay_data *data = umac_data_get_relay(umacd);
+
+    return (data != NULL) && (data->depth == MMWLAN_RELAY_DEPTH_UNKNOWN);
+}
 #endif

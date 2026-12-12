@@ -79,7 +79,7 @@ BUILD_WITH_MBEDTLS_ECC_HW_CRYPTO?=y
 # - 
 ENABLE_MBEDTLS_P384 ?= y
 
-# Enable NIST P-521 curve for SAE/OWE group 20
+# Enable NIST P-521 curve for SAE/OWE group 21
 # Options:
 # - y
 # - 
@@ -139,13 +139,15 @@ endif
 
 ifneq ($(ENABLE_AP_MODE),)
 BUILD_SUPPLICANT_WITH_AP=y
-# Maximum number of STAs connected to the AP. Used to programatically configure the additional
+# Maximum number of STAs connected to the AP. Used to programmatically configure the additional
 # memory requirements. Can be overridden as appropriate.
 MAX_STAS ?= 4
 
 ifneq ($(shell echo $(MAX_STAS) | grep "[^0-9]"),)
 $(error MAX_STAS='$(MAX_STAS)' is not an integer)
 endif
+
+BUILD_DEFINES += MAX_STAS=$(MAX_STAS)
 
 # Additional heap of 5k * max connected STAs. This excludes additional memory for mmpkts
 BUILD_DEFINES += AP_MODE_HEAP=$(shell echo $$(($(MAX_STAS) * 5000)))

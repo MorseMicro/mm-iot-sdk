@@ -62,6 +62,8 @@ bool umac_relay_table_remove(struct umac_relay_data *data,
                              const uint8_t *da,
                              const uint8_t *next_hop);
 
+bool umac_relay_table_remove_by_next_hop(struct umac_relay_data *data, const uint8_t *next_hop);
+
 bool umac_relay_table_remove_done(struct umac_relay_data *data, const uint8_t *da);
 
 struct umac_relay_table_entry *umac_relay_table_lookup_by_da(struct umac_relay_data *data,

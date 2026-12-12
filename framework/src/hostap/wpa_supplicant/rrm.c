@@ -298,7 +298,7 @@ int wpas_rrm_send_neighbor_rep_request(struct wpa_supplicant *wpa_s,
 
 	wpa_s->rrm.next_neighbor_rep_token++;
 
-	if (wpa_drv_send_action(wpa_s, wpa_s->assoc_freq, 0, wpa_s->bssid,
+	if (wpa_drv_send_action(wpa_s, wpa_s->assoc_freq, 0, 0, wpa_s->bssid,
 				wpa_s->own_addr, wpa_s->bssid,
 				wpabuf_head(buf), wpabuf_len(buf), 0) < 0) {
 		wpa_dbg(wpa_s, MSG_DEBUG,
@@ -421,7 +421,7 @@ static void wpas_rrm_send_msr_report_mpdu(struct wpa_supplicant *wpa_s,
 
 	wpabuf_put_data(report, data, len);
 
-	if (wpa_drv_send_action(wpa_s, wpa_s->assoc_freq, 0, wpa_s->bssid,
+	if (wpa_drv_send_action(wpa_s, wpa_s->assoc_freq, 0, 0, wpa_s->bssid,
 				wpa_s->own_addr, wpa_s->bssid,
 				wpabuf_head(report), wpabuf_len(report), 0)) {
 		wpa_printf(MSG_ERROR,
@@ -685,13 +685,13 @@ out:
 	return NULL;
 }
 
-#ifdef CONFIG_IEEE80211AH
-static int get_num_of_channels(const struct ah_class *class)
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
+static int get_num_of_channels(const struct ah_class *class, const char *cc)
 {
 	int chan_num = 0;
 
-	for (int i = 0; i < (int) NUMBER_OF_BITS(class->chans); i++) {
-		if (class->chans & S1G_CHAN_ENABLED_FLAG(i))
+	for (int i = S1G_CHAN_MIN; i <= S1G_CHAN_MAX; i++) {
+		if (morse_s1g_op_class_has_channel(class, cc, i))
 			chan_num++;
 	}
 	return chan_num;
@@ -742,11 +742,10 @@ static int * add_single_s1g_to_ht_freq(int chan, int bss_freq)
 	return NULL;
 }
 
-static int * get_s1g_to_ht_frequency_list(const struct ah_class *class)
+static int * get_s1g_to_ht_frequency_list(const struct ah_class *class, const char *cc)
 {
 	int *freq_list;
-	/* Get number of channels in the class*/
-	int num_channels = get_num_of_channels(class);
+	int num_channels = get_num_of_channels(class, cc);
 	int freq_added = 0;
 
 	/* one extra place for the zero-terminator */
@@ -756,8 +755,8 @@ static int * get_s1g_to_ht_frequency_list(const struct ah_class *class)
 		return NULL;
 	}
 
-	for (int ch = 0; ch < (int) NUMBER_OF_BITS(class->chans); ch++) {
-		if (class->chans & S1G_CHAN_ENABLED_FLAG(ch)) {
+	for (int ch = S1G_CHAN_MIN; ch <= S1G_CHAN_MAX; ch++) {
+		if (morse_s1g_op_class_has_channel(class, cc, ch)) {
 			int freq = morse_s1g_chan_to_ht_chan(ch);
 			freq_list[freq_added] = ieee80211_channel_to_frequency(freq, NL80211_BAND_5GHZ);
 			if (freq_list[freq_added] < 0) {
@@ -780,7 +779,7 @@ static int * get_s1g_to_ht_frequency_list(const struct ah_class *class)
 
 	return freq_list;
 }
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 
 static int * wpas_beacon_request_freqs(struct wpa_supplicant *wpa_s,
 				       u8 op_class, u8 chan,
@@ -799,17 +798,23 @@ static int * wpas_beacon_request_freqs(struct wpa_supplicant *wpa_s,
 	if (elem && elem[1] >= 2)
 		country = (const char *) (elem + 2);
 
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	/* The below is used when beacon report request uses S1G information */
 	const struct ah_class *class;
-	if (morse_s1g_op_class_valid(op_class, &class) != OP_CLASS_INVALID) {
+	enum s1g_op_class_type op_class_type = morse_s1g_op_class_valid(op_class, &class);
+
+	if (op_class_type != OP_CLASS_INVALID) {
 		wpa_printf(MSG_DEBUG, "rrm got op class: %d and chan: %d", op_class, chan);
 		wpa_s->s1g_rrm_op_class = op_class;
 		switch (chan) {
 		case 0:
-			if (!class)
+			if (op_class_type != OP_CLASS_S1G_LOCAL || !class) {
+				wpa_printf(MSG_ERROR,
+					   "Beacon request: channel enumeration not supported for non-local S1G op class %d",
+					   op_class);
 				return NULL;
-			freqs = get_s1g_to_ht_frequency_list(class);
+			}
+			freqs = get_s1g_to_ht_frequency_list(class, country);
 			if (!freqs)
 				return NULL;
 			break;
@@ -822,7 +827,7 @@ static int * wpas_beacon_request_freqs(struct wpa_supplicant *wpa_s,
 		}
 		return freqs;
 	}
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 
 	op = get_oper_class(country, op_class);
 	if (!op) {
@@ -929,10 +934,10 @@ int wpas_get_op_chan_phy(int freq, const u8 *ies, size_t ies_len,
 		return -1;
 	}
 
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	wpa_printf(MSG_DEBUG, "op_class: %d chan: %d, s1g_center_chan:%d", *op_class, *chan,
 				s1g_center_ch);
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 
 
 	*phy_type = ieee80211_get_phy_type(freq, ht_oper != NULL,
@@ -942,12 +947,12 @@ int wpas_get_op_chan_phy(int freq, const u8 *ies, size_t ies_len,
 		return -1;
 	}
 
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	if (vht == CHANWIDTH_USE_HT) {
 		s1g_center_ch = morse_ht_chan_to_s1g_chan(*chan);
 	}
 	*chan = s1g_center_ch;
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 	return 0;
 }
 
@@ -1698,7 +1703,7 @@ void wpas_rrm_handle_link_measurement_request(struct wpa_supplicant *wpa_s,
 	wpabuf_put_data(buf, &report, sizeof(report));
 	wpa_hexdump_buf(MSG_DEBUG, "RRM: Link measurement report", buf);
 
-	if (wpa_drv_send_action(wpa_s, wpa_s->assoc_freq, 0, src,
+	if (wpa_drv_send_action(wpa_s, wpa_s->assoc_freq, 0, 0, src,
 				wpa_s->own_addr, wpa_s->bssid,
 				wpabuf_head(buf), wpabuf_len(buf), 0)) {
 		wpa_printf(MSG_ERROR,

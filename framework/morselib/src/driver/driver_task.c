@@ -164,7 +164,7 @@ void driver_task_main(void *arg)
             morse_ps_work(driverd);
             morse_beacon_work(driverd);
             driverd->cfg->ops->chip_if_work(driverd);
-            driverd->cfg->ops->tx_stale_work(driverd);
+            morse_stale_tx_work(driverd);
         }
 
         if (shutting_down)

@@ -62,7 +62,7 @@ int morse_pager_irq_handler(struct driver_data *driverd, uint32_t status)
     int count;
     int ret;
     struct morse_pager *pager;
-    struct morse_chip_if_state *chip_if = driverd->chip_if;
+    struct morse_chip_if_state *chip_if = &driverd->chip_if;
     bool rx_pend = false;
     bool tx_buffer_return_pend = false;
     bool is_tx_status_bypass = false;
@@ -172,7 +172,6 @@ int morse_pager_init(struct driver_data *driverd,
     pager->driverd = driverd;
     pager->flags = flags;
     pager->page_size_bytes = page_size;
-    pager->parent = NULL;
     pager->id = id;
 
     return 0;

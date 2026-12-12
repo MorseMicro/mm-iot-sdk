@@ -1449,6 +1449,7 @@ int ieee80211_freq_khz_to_s1g_chan(int freq_khz, u8 op_class)
 	return freq_khz / 500;
 }
 
+
 /**
  * ieee80211_freq_to_channel_ext - Convert frequency into channel info
  * for HT40, VHT, and HE. DFS channels are not covered.
@@ -1472,6 +1473,8 @@ ieee80211_freq_to_channel_ext(unsigned int freq, int sec_channel,
 
 #ifndef MM_IOT
 	u8 vht_opclass;
+
+	/* TODO: more operating classes */
 
 	if (sec_channel > 1 || sec_channel < -1)
 		return NUM_HOSTAPD_MODES;
@@ -3402,9 +3405,7 @@ int s1g_op_class_to_start_freq(u8 s1g_op_class)
 	case 12:
 		return 906500;
 	case 14:
-	case 15:
-	case 16:
-		return 917500;
+		return 917000;
 	case 30:
 		return 901400;
 	case 35:
@@ -3416,6 +3417,10 @@ int s1g_op_class_to_start_freq(u8 s1g_op_class)
 	case 39:
 	case 40:
 		return 894000;
+	/* JP850MHz proprietary op classes */
+	case 195:
+	case 196:
+		return 800000;
 	default:
 		return -1;
 	}

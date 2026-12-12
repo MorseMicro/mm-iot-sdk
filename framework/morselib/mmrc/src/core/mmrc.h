@@ -347,6 +347,9 @@ struct mmrc_table {
 	/** Index of the current lookaround rate */
 	u16 current_lookaround_rate_index;
 
+	/** Number of rows allocated for @ref table */
+	u16 row_count;
+
 	/** Counter for analysis purposes */
 	u32 total_lookaround;
 
@@ -389,8 +392,8 @@ struct mmrc_table {
 	/**
 	 * The probability table for the STA.
 	 *
-	 * @note The number of rows depends on the STA's capabilities and
-	 * the @c mmrc_table is allocated accordingly via
+	 * @note The number of rows depends on the STA's capabilities, and is stored
+	 * in @ref row_count on init. The @c mmrc_table is allocated accordingly via
 	 * @ref mmrc_memory_required_for_caps.
 	 */
 	struct mmrc_stats_table table[];
@@ -464,15 +467,6 @@ void mmrc_update(struct mmrc_table *tb);
 bool mmrc_set_fixed_rate(struct mmrc_table *tb, struct mmrc_rate fixed_rate);
 
 /**
- * Calculate the amount of rows occupied by a stations capabilities
- *
- * @param caps A pointer to the desired station capabilities
- * @returns u16 the total number of rows to accommodate all
- *                   capabilities options
- */
-u16 rows_from_sta_caps(struct mmrc_sta_capabilities *caps);
-
-/**
  * Calculate the transmit time of a given rate in the mmrc_table based on a
  * default packet size in microseconds
  *
@@ -494,8 +488,7 @@ bool validate_rate(struct mmrc_table *tb, struct mmrc_rate *rate);
  * of that rate
  *
  * @param tb A pointer to a mmrc table to update
- * @param index A valid index in the mmrc_stats_table (to find the
- *              upper index limit use rows_from_sta_caps())
+ * @param index A valid index in the mmrc_stats_table.
  * @returns struct mmrc_rate with the updated rate parameters
  */
 struct mmrc_rate get_rate_row(struct mmrc_table *tb, u16 index);

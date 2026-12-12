@@ -25,11 +25,7 @@
 var NAVTREE =
 [
   [ "Morse Micro IoT SDK", "index.html", [
-    [ "Introduction", "index.html", [
-      [ "Morselib Overview", "index.html#autotoc_md46", [
-        [ "API production readiness annotations", "index.html#autotoc_md47", null ]
-      ] ]
-    ] ],
+    [ "Introduction", "index.html", "index" ],
     [ "Morse Micro IoT Reference Platforms", "MMPLATFORMS.html", "MMPLATFORMS" ],
     [ "Getting Started", "GETTING_STARTED.html", [
       [ "Prerequisites", "GETTING_STARTED.html#autotoc_md50", null ],
@@ -76,10 +72,10 @@ var NAVTREE =
       [ "Deep sleep exceptions", "MMHOSTPOWERSAVE.html#autotoc_md71", null ],
       [ "Debugging during deep sleep", "MMHOSTPOWERSAVE.html#MMHOSTPOWERSAVE_DEBUG_DEEP_SLEEP", null ]
     ] ],
-    [ "LWIP on-demand timers", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_res_doc_on_demand_timers.html", [
-      [ "How it's implemented", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_res_doc_on_demand_timers.html#autotoc_md73", null ],
-      [ "When to enable or disable it", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_res_doc_on_demand_timers.html#autotoc_md74", null ],
-      [ "Troubleshooting", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_res_doc_on_demand_timers.html#autotoc_md75", null ]
+    [ "LWIP on-demand timers", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2res_2doc_2on-demand-timers.html", [
+      [ "How it's implemented", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2res_2doc_2on-demand-timers.html#autotoc_md73", null ],
+      [ "When to enable or disable it", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2res_2doc_2on-demand-timers.html#autotoc_md74", null ],
+      [ "Troubleshooting", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2res_2doc_2on-demand-timers.html#autotoc_md75", null ]
     ] ],
     [ "BCF regulatory channel support", "BCF_REGDOM_SUPPORT.html", [
       [ "Supported regulatory domains", "BCF_REGDOM_SUPPORT.html#autotoc_md76", null ],
@@ -97,72 +93,72 @@ var NAVTREE =
       [ "NZ", "BCF_REGDOM_SUPPORT.html#autotoc_md87", null ],
       [ "US", "BCF_REGDOM_SUPPORT.html#autotoc_md88", null ]
     ] ],
-    [ "Morse Micro CLI API", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html", [
-      [ "Configuration variables", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md89", null ],
-      [ "Module wlan: Wireless LAN management.", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md90", [
-        [ "Configuration variables", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md91", null ],
-        [ "Commands", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md92", [
-          [ "wlan-connect", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md93", null ],
-          [ "wlan-disconnect", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md94", null ],
-          [ "wlan-scan", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md95", null ],
-          [ "wlan-get_rssi", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md96", null ],
-          [ "wlan-get_mac_addr", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md97", null ],
-          [ "wlan-wnm_sleep", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md98", null ],
-          [ "wlan-beacon_monitor_enable", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md99", null ],
-          [ "wlan-beacon_monitor_disable", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md100", null ],
-          [ "wlan-get_sta_status", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md101", null ],
-          [ "wlan-dpp_push_button_start", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md102", null ],
-          [ "wlan-dpp_stop", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md103", null ]
+    [ "Morse Micro CLI API", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html", [
+      [ "Configuration variables", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md89", null ],
+      [ "Module wlan: Wireless LAN management.", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md90", [
+        [ "Configuration variables", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md91", null ],
+        [ "Commands", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md92", [
+          [ "wlan-connect", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md93", null ],
+          [ "wlan-disconnect", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md94", null ],
+          [ "wlan-scan", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md95", null ],
+          [ "wlan-get_rssi", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md96", null ],
+          [ "wlan-get_mac_addr", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md97", null ],
+          [ "wlan-wnm_sleep", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md98", null ],
+          [ "wlan-beacon_monitor_enable", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md99", null ],
+          [ "wlan-beacon_monitor_disable", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md100", null ],
+          [ "wlan-get_sta_status", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md101", null ],
+          [ "wlan-dpp_push_button_start", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md102", null ],
+          [ "wlan-dpp_stop", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md103", null ]
         ] ]
       ] ],
-      [ "Module ip: IP Stack Management", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md104", [
-        [ "Configuration variables", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md105", null ],
-        [ "Commands", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md106", [
-          [ "ip-status", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md107", null ],
-          [ "ip-reload", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md108", null ]
+      [ "Module ip: IP Stack Management", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md104", [
+        [ "Configuration variables", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md105", null ],
+        [ "Commands", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md106", [
+          [ "ip-status", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md107", null ],
+          [ "ip-reload", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md108", null ]
         ] ]
       ] ],
-      [ "Module ping: Ping application.", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md109", [
-        [ "Configuration variables", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md110", null ],
-        [ "Commands", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md111", [
-          [ "ping-run", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md112", null ]
+      [ "Module ping: Ping application.", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md109", [
+        [ "Configuration variables", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md110", null ],
+        [ "Commands", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md111", [
+          [ "ping-run", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md112", null ]
         ] ]
       ] ],
-      [ "Module iperf: Iperf application.", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md113", [
-        [ "Configuration variables", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md114", null ],
-        [ "Commands", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md115", [
-          [ "iperf-run", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md116", null ]
+      [ "Module iperf: Iperf application.", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md113", [
+        [ "Configuration variables", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md114", null ],
+        [ "Commands", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md115", [
+          [ "iperf-run", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md116", null ]
         ] ]
       ] ],
-      [ "Module sys: System management.", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md117", [
-        [ "Commands", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md118", [
-          [ "sys-reset", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md119", null ],
-          [ "sys-deep_sleep", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md120", null ],
-          [ "sys-get_version", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md121", null ],
-          [ "sys-get_stats", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md122", null ]
+      [ "Module sys: System management.", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md117", [
+        [ "Commands", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md118", [
+          [ "sys-reset", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md119", null ],
+          [ "sys-deep_sleep", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md120", null ],
+          [ "sys-get_version", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md121", null ],
+          [ "sys-get_stats", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md122", null ]
         ] ]
       ] ],
-      [ "Enum definitions", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#autotoc_md123", [
-        [ "Security type", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_security_type", null ],
-        [ "Pmf mode", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_pmf_mode", null ],
-        [ "Power save mode", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_power_save_mode", null ],
-        [ "Mcs10 mode", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_mcs10_mode", null ],
-        [ "Duty cycle mode", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_duty_cycle_mode", null ],
-        [ "Station type", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_station_type", null ],
-        [ "Status", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_status", null ],
-        [ "Iperf mode", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_iperf_mode", null ],
-        [ "Iperf state", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_iperf_state", null ],
-        [ "Ip link state", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_ip_link_state", null ],
-        [ "Deep sleep mode", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_deep_sleep_mode", null ],
-        [ "Sta state", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_sta_state", null ],
-        [ "Sta event", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_sta_event", null ],
-        [ "Socket proto", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_socket_proto", null ],
-        [ "Subsystem id", "md__home_jenkins_agent_workspace_build_mhs_binaries_mhs_os_mmagic_autogen_mmagic_cli.html#CLI_enum_subsystem_id", null ]
+      [ "Enum definitions", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#autotoc_md123", [
+        [ "Security type", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_security_type", null ],
+        [ "Pmf mode", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_pmf_mode", null ],
+        [ "Power save mode", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_power_save_mode", null ],
+        [ "Mcs10 mode", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_mcs10_mode", null ],
+        [ "Duty cycle mode", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_duty_cycle_mode", null ],
+        [ "Station type", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_station_type", null ],
+        [ "Status", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_status", null ],
+        [ "Iperf mode", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_iperf_mode", null ],
+        [ "Iperf state", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_iperf_state", null ],
+        [ "Ip link state", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_ip_link_state", null ],
+        [ "Deep sleep mode", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_deep_sleep_mode", null ],
+        [ "Sta state", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_sta_state", null ],
+        [ "Sta event", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_sta_event", null ],
+        [ "Socket proto", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_socket_proto", null ],
+        [ "Subsystem id", "md__2home_2jenkins_2agent_2workspace_2build__mhs__binaries_2mhs_2os_2mmagic_2autogen_2mmagic__cli.html#CLI_enum_subsystem_id", null ]
       ] ]
     ] ],
     [ "Example Applications", "MMAPPS.html", null ],
     [ "Deprecated List", "deprecated.html", null ],
-    [ "Modules", "modules.html", "modules" ],
+    [ "Topics", "topics.html", "topics" ],
     [ "Data Structures", "annotated.html", [
       [ "Data Structures", "annotated.html", "annotated_dup" ],
       [ "Data Structure Index", "classes.html", null ],
@@ -193,13 +189,14 @@ var NAVTREEINDEX =
 "group__MMAGIC__CONTROLLER__INTERNAL.html#gga62fb515a7270a1a2eec77f80cd4fb9b7aa73d6626894c95bc471b064d7203322a",
 "group__MMBUF.html#gabce9aabae051540b3629557fcded1be3",
 "group__MMIPAL.html#ggafc9d0260b07ca329e4fc2393a769c3cda7af3e1dc0c8e2336742f2852c0a799c7",
-"group__MMUTILS.html#ga2b4b5b12d04302a9ada0dee5a0342051",
-"group__MMWLAN__SCAN.html#gga099b3d1bfda216a73f6412101207e9d6abec4a041ebb210f38e1d648afa076426",
-"mm__app__loadconfig_8h.html#a181fc13c7551d2a68f81aaebb0d9711f",
-"structmm__rsn__information.html#a48470713afc679e6de9c08043fbdc373",
-"structmmpkt.html#a58f6ac947f3c1a2b22890a34c1143fbb",
-"structmmwlan__version.html#af6023405bb8e6cedaf679b3885d8b423"
+"group__MMUTILS.html#ga13ee4c86d4dd039adf67ac945e49e45c",
+"group__MMWLAN__SCAN.html#gacf6def12dc1c130f80670fc79f30211d",
+"mm__app__common_8h_source.html",
+"structmmagic__core__mqtt__start__agent__rsp__args.html#a821246a1133fc25a32183e5da22676d0",
+"structmmwlan__bcf__metadata.html",
+"structstring100.html#a714fa120f1393d69284694e7a97777b9"
 ];
 
-var SYNCONMSG = 'click to disable panel synchronisation';
-var SYNCOFFMSG = 'click to enable panel synchronisation';
+var SYNCONMSG = 'click to disable panel synchronization';
+var SYNCOFFMSG = 'click to enable panel synchronization';
+var LISTOFALLMEMBERS = 'List of all members';

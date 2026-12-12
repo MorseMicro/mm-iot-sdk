@@ -98,11 +98,6 @@ void umac_supp_process_mgmt_frame(struct umac_data *umacd,
                                   struct mmpktview *rxbufview,
                                   enum mmwlan_vif vif);
 
-void umac_supp_process_probe_req_frame(struct umac_data *umacd,
-                                       const uint8_t *frame,
-                                       uint32_t frame_len,
-                                       int16_t rssi_dbm);
-
 void umac_supp_notify_signal_change(struct umac_data *umacd, int16_t rssi, bool above_threshold);
 
 void umac_supp_roam(struct umac_data *umacd);

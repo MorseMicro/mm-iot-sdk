@@ -61,4 +61,4 @@ unset MORSE_ARM_TOOLCHAIN_DIR
 export PATH=$HOME/.local/bin:$PATH
 
 # MM-IoT-SDK Version
-export MMIOT_VERSION="2.14.3"
+export MMIOT_VERSION="2.15.1"

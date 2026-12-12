@@ -71,19 +71,31 @@ static enum mmwlan_status umac_ate_sta_send_addba(struct umac_data *umacd, uint8
     const uint8_t *tid = NULL;
     struct morse_cmd_req_iot_send_addba *req_ba = (struct morse_cmd_req_iot_send_addba *)command;
 
-    if (!umac_connection_addr_matches_bssid(umacd, req_ba->mac_addr.octet))
+    if (req_ba->tid > UMAC_BA_MAX_AGGR_TID)
     {
-        MMLOG_WRN("BSSID and mac_addr mismatch for send ADDBA event.\n");
-        return MMWLAN_ERROR;
+        return MMWLAN_INVALID_ARGUMENT;
+    }
+
+    struct umac_sta_data *stad = NULL;
+#if !(defined(MMWLAN_AP_DISABLED) && MMWLAN_AP_DISABLED)
+    stad = umac_ap_lookup_sta_by_addr(umacd, req_ba->mac_addr.octet);
+#endif
+    if (stad == NULL)
+    {
+        if (!umac_connection_addr_matches_bssid(umacd, req_ba->mac_addr.octet))
+        {
+            MMLOG_WRN("BSSID and mac_addr mismatch for send ADDBA event.\n");
+            return MMWLAN_ERROR;
+        }
+
+        stad = umac_connection_get_stad(umacd);
+        if (stad == NULL)
+        {
+            return MMWLAN_UNAVAILABLE;
+        }
     }
 
     tid = &req_ba->tid;
-
-    struct umac_sta_data *stad = umac_connection_get_stad(umacd);
-    if (stad == NULL)
-    {
-        return MMWLAN_UNAVAILABLE;
-    }
 
     umac_ba_session_deinit(stad, *tid, DOT11_DELBA_INITIATOR_ORIGINATOR);
     umac_ba_session_init(stad, *tid, 0, DOT11_BLOCK_ACK_TIMEOUT_DISABLED);

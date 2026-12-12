@@ -469,23 +469,6 @@ static int acs_get_bw_center_chan(int freq, enum bw_type bw)
 }
 
 
-static int acs_s1g_chan_get_bw(const struct hostapd_channel_data *chan)
-{
-	if ((chan->allowed_bw & HOSTAPD_CHAN_WIDTH_1))
-		return 0;
-	else if ((chan->allowed_bw & HOSTAPD_CHAN_WIDTH_2))
-		return 1;
-	else if ((chan->allowed_bw & HOSTAPD_CHAN_WIDTH_4))
-		return 2;
-	else if ((chan->allowed_bw & HOSTAPD_CHAN_WIDTH_8))
-		return 3;
-	else if ((chan->allowed_bw & HOSTAPD_CHAN_WIDTH_16))
-		return 4;
-	else
-		return -1;
-}
-
-
 static int acs_survey_is_sufficient(struct freq_survey *survey)
 {
 	if (!(survey->filled & SURVEY_HAS_NF)) {
@@ -592,8 +575,10 @@ static int is_in_chanlist(struct hostapd_iface *iface,
 	if (!iface->conf->acs_ch_list.num)
 		return 1;
 
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	if (iface->conf->ieee80211ah)
 		chan_num = morse_ht_chan_to_s1g_chan(chan_num);
+#endif
 
 	return freq_range_list_includes(&iface->conf->acs_ch_list, chan_num);
 }
@@ -686,26 +671,6 @@ static void acs_survey_all_chans_interference_factor(
 
 
 static struct hostapd_channel_data *
-acs_find_chan_mode_khz(struct hostapd_hw_modes *mode, int freq)
-{
-	struct hostapd_channel_data *chan;
-	int i;
-
-	for (i = 0; i < mode->num_channels; i++) {
-		chan = &mode->channels[i];
-
-		if (chan->flag & HOSTAPD_CHAN_DISABLED)
-			continue;
-
-		if (chan->freq_khz == freq)
-			return chan;
-	}
-
-	return NULL;
-}
-
-
-static struct hostapd_channel_data *
 acs_find_chan_mode(struct hostapd_hw_modes *mode, int freq)
 {
 	struct hostapd_channel_data *chan;
@@ -717,7 +682,7 @@ acs_find_chan_mode(struct hostapd_hw_modes *mode, int freq)
 		if (chan->flag & HOSTAPD_CHAN_DISABLED)
 			continue;
 
-		if (chan->freq == freq || chan->freq_khz == freq)
+		if (chan->freq == freq)
 			return chan;
 	}
 
@@ -742,26 +707,6 @@ acs_find_mode(struct hostapd_iface *iface, int freq)
 	}
 
 	return HOSTAPD_MODE_IEEE80211ANY;
-}
-
-
-static struct hostapd_channel_data *
-acs_find_chan_khz(struct hostapd_iface *iface, int freq_khz)
-{
-	int i;
-	struct hostapd_hw_modes *mode;
-	struct hostapd_channel_data *chan;
-
-	for (i = 0; i < iface->num_hw_features; i++) {
-		mode = &iface->hw_features[i];
-		if (!hostapd_hw_skip_mode(iface, mode)) {
-			chan = acs_find_chan_mode_khz(mode, freq_khz);
-			if (chan)
-				return chan;
-		}
-	}
-
-	return NULL;
 }
 
 
@@ -797,16 +742,6 @@ static int is_common_24ghz_chan(int chan)
 	return chan == 1 || chan == 6 || chan == 11;
 }
 
-
-static int is_s1g_chan(struct hostapd_channel_data *chan)
-{
-	return !(chan->flag & HOSTAPD_CHAN_DISABLED) &&
-		(chan->flag & (HOSTAPD_CHAN_WIDTH_1 |
-			       HOSTAPD_CHAN_WIDTH_2 |
-			       HOSTAPD_CHAN_WIDTH_4 |
-			       HOSTAPD_CHAN_WIDTH_8 |
-			       HOSTAPD_CHAN_WIDTH_16));
-}
 
 #ifndef ACS_ADJ_WEIGHT
 #define ACS_ADJ_WEIGHT 0.85
@@ -991,21 +926,13 @@ acs_find_ideal_chan_mode(struct hostapd_iface *iface,
 		best = NULL;
 
 		for (j = 0; j < n_chans; j++) {
-			if (iface->conf->ieee80211ah)
-				chan2 = acs_find_chan_khz(iface,
-							  chan->freq_khz + (j * secondary_channel * 500));
-			else
-				chan2 = acs_find_chan(iface,
-						      chan->freq + (j * secondary_channel * 20));
+			chan2 = acs_find_chan(iface, chan->freq +
+					      j * secondary_channel * 20);
 			if (!chan2)
 				break;
 
-			/* We want to factor in interference for adj channels
-			 * for S1G even if their bw doesn't match the specified
-			 * BW */
 			if (!chan_bw_allowed(chan2, bw, secondary_channel != -1,
-					     j == 0) &&
-			    !iface->conf->ieee80211ah) {
+					     j == 0)) {
 				wpa_printf(MSG_DEBUG,
 					   "ACS: Channel %d: BW %u is not supported",
 					   chan2->chan, bw);
@@ -1029,7 +956,7 @@ acs_find_ideal_chan_mode(struct hostapd_iface *iface,
 			factor += chan2->interference_factor;
 			total_weight += 1;
 
-			if (!chan_pri_allowed(chan2) && !is_s1g_chan(chan2))
+			if (!chan_pri_allowed(chan2))
 				continue;
 
 			if (!is_in_chanlist(iface, chan2))
@@ -1195,12 +1122,6 @@ acs_find_ideal_chan(struct hostapd_iface *iface)
 	u32 bw;
 	struct hostapd_hw_modes *mode;
 
-	if (iface->conf->ieee80211ah) {
-		bw = op_class_to_bandwidth(iface->conf->op_class);
-		n_chans = bw;
-		goto bw_selected;
-	}
-
 	if (is_6ghz_op_class(iface->conf->op_class)) {
 		bw = op_class_to_bandwidth(iface->conf->op_class);
 		n_chans = bw / 20;
@@ -1248,11 +1169,8 @@ bw_selected:
 	}
 
 	if (ideal_chan) {
-		wpa_printf(MSG_DEBUG, "ACS: Ideal channel is %d (%d %s) with total interference factor of %Lg",
-			   ideal_chan->chan,
-			   ideal_chan->freq_khz ? ideal_chan->freq_khz : ideal_chan->freq,
-			   KHZ_PRINT_FREQ_UNITS(ideal_chan->freq_khz),
-			   ideal_factor);
+		wpa_printf(MSG_DEBUG, "ACS: Ideal channel is %d (%d MHz) with total interference factor of %Lg",
+			   ideal_chan->chan, ideal_chan->freq, ideal_factor);
 
 #ifdef CONFIG_IEEE80211BE
 		if (iface->conf->punct_acs_threshold)
@@ -1541,11 +1459,22 @@ static void acs_study(struct hostapd_iface *iface)
 	}
 
 	iface->conf->channel = ideal_chan->chan;
-	iface->freq = ideal_chan->freq;
 
-#ifdef CONFIG_IEEE80211AH
-	iface->conf->s1g_oper_chwidth = acs_s1g_chan_get_bw(ideal_chan);
-	iface->freq_khz = ideal_chan->freq_khz;
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
+	int ht_chan = morse_ht_center_chan_to_ht_chan(iface->conf, ideal_chan->chan);
+	iface->freq = ieee80211_channel_to_frequency(ht_chan, NL80211_BAND_5GHZ);
+#else
+	iface->freq = ideal_chan->freq;
+#endif
+
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
+	if (iface->conf->ieee80211ah) {
+		if (iface->conf->ieee80211ac) {
+			hostapd_set_oper_centr_freq_seg0_idx(iface->conf,
+					iface->conf->channel);
+		}
+		iface->conf->channel = morse_ht_center_chan_to_ht_chan(iface->conf, iface->conf->channel);
+	}
 #endif
 
 #ifdef CONFIG_IEEE80211BE
@@ -1646,10 +1575,7 @@ static int * acs_request_scan_add_freqs(struct hostapd_iface *iface,
 		    iface->conf->country[2] == 0x4f)
 			continue;
 
-		if (iface->conf->ieee80211ah)
-			*freq++ = chan->freq_khz;
-		else
-			*freq++ = chan->freq;
+		*freq++ = chan->freq;
 	}
 
 	return freq;
@@ -1664,9 +1590,6 @@ static int acs_request_scan(struct hostapd_iface *iface)
 	struct hostapd_hw_modes *mode;
 
 	os_memset(&params, 0, sizeof(params));
-
-	if (iface->conf->ieee80211ah)
-		params.freq_in_khz = 1;
 
 	num_channels = 0;
 	for (i = 0; i < iface->num_hw_features; i++) {

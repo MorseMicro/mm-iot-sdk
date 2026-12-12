@@ -58,17 +58,6 @@ static uint32_t get_timeout_from_tx_mmpkt(struct mmpkt *mmpkt)
     return tx_metadata->timeout_abs_ms;
 }
 
-static void __morse_skbq_put(struct morse_skbq *mq, struct mmpkt *mmpkt)
-{
-    struct mmpktview *view = mmpkt_open(mmpkt);
-    struct morse_buff_skb_header *hdr = (struct morse_buff_skb_header *)mmpkt_get_data_start(view);
-
-    hdr->tx_info.pkt_id = htole32(mq->pkt_seq++);
-
-    mmpkt_close(&view);
-    mmpkt_list_append(&mq->skbq, mmpkt);
-}
-
 static struct morse_skbq *__morse_skbq_match_tx_status_to_skbq(
     struct driver_data *driverd,
     const struct morse_skb_tx_status *tx_sts)
@@ -83,16 +72,16 @@ static struct morse_skbq *__morse_skbq_match_tx_status_to_skbq(
         {
             int aci = dot11_tid_to_ac(tx_sts->tid);
 
-            mq = driverd->cfg->ops->skbq_tc_q_from_aci(driverd, aci);
+            mq = skbq_tc_q_from_aci(driverd, aci);
             break;
         }
 
         case MORSE_SKB_CHAN_MGMT:
-            mq = driverd->cfg->ops->skbq_mgmt_tc_q(driverd);
+            mq = &driverd->chip_if.mgmt_q;
             break;
 
         case MORSE_SKB_CHAN_BEACON:
-            mq = driverd->cfg->ops->skbq_bcn_tc_q(driverd);
+            mq = &driverd->chip_if.beacon_q;
             break;
 
         default:
@@ -163,7 +152,6 @@ static bool tx_mmpkt_is_ps_filtered(struct morse_skbq *mq,
     }
 
     MMOSAL_ASSERT(tx_sts->channel == MORSE_SKB_CHAN_DATA || tx_sts->channel == MORSE_SKB_CHAN_MGMT);
-    MMOSAL_ASSERT((mq->flags & MORSE_CHIP_IF_FLAGS_DATA));
 
     insert_pending_mmpkt_to_skbq(mq, mmpkt, tx_sts->pkt_id);
     return true;
@@ -188,6 +176,7 @@ static void morse_skbq_tx_status_process(struct driver_data *driverd,
     int count = mmpkt_get_data_length(view) / sizeof(*tx_sts);
 
     MMOSAL_ASSERT(channel == 0xFF);
+    MMOSAL_ASSERT(driverd);
 
     for (i = 0; i < count; tx_sts++, i++)
     {
@@ -241,7 +230,7 @@ static void morse_skbq_tx_status_process(struct driver_data *driverd,
 
     MMLOG_DBG("TX status %d (%d mismatch)\n", count, mismatch);
 
-    if (!driverd->ps.suspended && (driverd->cfg->ops->skbq_get_tx_buffered_count(driverd) == 0))
+    if (!driverd->ps.suspended && (skbq_get_tx_buffered_count(driverd) == 0))
     {
         driver_task_notify_event(driverd, DRV_EVT_PS_DELAYED_EVAL_PEND);
     }
@@ -331,54 +320,6 @@ int morse_skbq_deq_num_items(struct morse_skbq *mq, struct mmpkt_list *skbq, int
     int count = mmpkt_list_dequeue_multiple(&mq->skbq, skbq, num_items);
     spin_unlock(&mq->lock);
     return count;
-}
-
-static int morse_skbq_tx(struct morse_skbq *mq, struct mmpkt *mmpkt, uint8_t channel)
-{
-    struct driver_data *driverd = mq->driverd;
-    int ret = 0;
-
-    spin_lock(&mq->lock);
-    __morse_skbq_put(mq, mmpkt);
-    spin_unlock(&mq->lock);
-
-    switch (channel)
-    {
-        case MORSE_SKB_CHAN_DATA:
-        case MORSE_SKB_CHAN_LOOPBACK:
-        case MORSE_SKB_CHAN_DATA_NOACK:
-            if (driver_is_data_tx_allowed(driverd))
-            {
-                driver_task_notify_event(driverd, DRV_EVT_TX_DATA_PEND);
-            }
-            break;
-
-        case MORSE_SKB_CHAN_MGMT:
-            driver_task_notify_event(driverd, DRV_EVT_TX_MGMT_PEND);
-            break;
-
-        case MORSE_SKB_CHAN_BEACON:
-            driver_task_notify_event(driverd, DRV_EVT_TX_BEACON_PEND);
-            break;
-
-        case MORSE_SKB_CHAN_COMMAND:
-            driver_task_notify_event(driverd, DRV_EVT_TX_COMMAND_PEND);
-            break;
-
-        default:
-            MMLOG_ERR("Invalid SKB channel: %d\n", channel);
-            break;
-    }
-
-    if (ret)
-    {
-        MMLOG_ERR("morse_skbq_tx fail: %d\n", ret);
-        spin_lock(&mq->lock);
-        morse_skbq_tx_finish(mq, mmpkt, NULL);
-        spin_unlock(&mq->lock);
-    }
-
-    return ret;
 }
 
 int morse_skbq_tx_complete(struct morse_skbq *mq, struct mmpkt_list *skbq)
@@ -571,7 +512,7 @@ int morse_skbq_tx_finish(struct morse_skbq *mq,
 
     SKBQ_TRACE("skbq_tx_finish %x", mmpkt);
 
-    if (mq->flags & MORSE_CHIP_IF_FLAGS_COMMAND)
+    if (mq == &mq->driverd->chip_if.cmd_q)
     {
         ret_sts = __skbq_cmd_finish(mq, mmpkt);
     }
@@ -609,18 +550,13 @@ int morse_skbq_tx_flush(struct morse_skbq *mq)
     return cnt;
 }
 
-void morse_skbq_init(struct driver_data *driverd,
-                     bool from_chip,
-                     struct morse_skbq *mq,
-                     uint16_t flags)
+void morse_skbq_init(struct driver_data *driverd, struct morse_skbq *mq)
 {
-    MM_UNUSED(from_chip);
     SKBQ_TRACE_INIT();
     spin_lock_init(&mq->lock);
     mmpkt_list_init(&mq->skbq);
     mmpkt_list_init(&mq->pending);
     mq->driverd = driverd;
-    mq->flags = flags;
     mq->pkt_seq = 0;
 }
 
@@ -769,15 +705,15 @@ int morse_skbq_mmpkt_tx(struct morse_skbq *mq, struct mmpkt *mmpkt, uint8_t chan
     struct morse_buff_skb_header *unaligned_hdr;
     struct morse_buff_skb_header *hdr;
     uint32_t payload_len;
-    int ret = 0;
     struct mmdrv_tx_metadata *tx_metadata;
     struct mmpktview *view;
     uint32_t offset;
-
     if ((mq == NULL) || (mmpkt == NULL))
     {
         return -EINVAL;
     }
+
+    struct driver_data *driverd = mq->driverd;
 
     tx_metadata = mmdrv_get_tx_metadata(mmpkt);
     tx_metadata->timeout_abs_ms = mmosal_get_time_ms() + morse_skbq_get_tx_status_lifetime_ms();
@@ -809,10 +745,40 @@ int morse_skbq_mmpkt_tx(struct morse_skbq *mq, struct mmpkt *mmpkt, uint8_t chan
         memset(&hdr->tx_info, 0, sizeof(hdr->tx_info));
     }
 
+    spin_lock(&mq->lock);
+    hdr->tx_info.pkt_id = htole32(mq->pkt_seq++);
     mmpkt_close(&view);
+    mmpkt_list_append(&mq->skbq, mmpkt);
+    spin_unlock(&mq->lock);
 
-    ret = morse_skbq_tx(mq, mmpkt, channel);
-    return ret;
+    switch (channel)
+    {
+        case MORSE_SKB_CHAN_DATA:
+        case MORSE_SKB_CHAN_LOOPBACK:
+        case MORSE_SKB_CHAN_DATA_NOACK:
+            if (driver_is_data_tx_allowed(driverd))
+            {
+                driver_task_notify_event(driverd, DRV_EVT_TX_DATA_PEND);
+            }
+            break;
+
+        case MORSE_SKB_CHAN_MGMT:
+            driver_task_notify_event(driverd, DRV_EVT_TX_MGMT_PEND);
+            break;
+
+        case MORSE_SKB_CHAN_BEACON:
+            driver_task_notify_event(driverd, DRV_EVT_TX_BEACON_PEND);
+            break;
+
+        case MORSE_SKB_CHAN_COMMAND:
+            driver_task_notify_event(driverd, DRV_EVT_TX_COMMAND_PEND);
+            break;
+
+        default:
+            MMLOG_ERR("Invalid SKB channel: %d\n", channel);
+            break;
+    }
+    return 0;
 }
 
 int morse_skbq_get_tx_status_lifetime_ms(void)

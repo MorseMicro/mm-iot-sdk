@@ -175,6 +175,8 @@ enum mmwlan_status mmdrv_cfg_bss(uint16_t vif_id,
                                  uint16_t dtim_period,
                                  uint32_t cssid);
 
+enum mmwlan_status mmdrv_set_bss_color(uint16_t vif_id, uint8_t bss_color);
+
 enum mmwlan_status mmdrv_update_sta_state(uint16_t vif_id,
                                           uint16_t aid,
                                           const uint8_t *addr,
@@ -514,6 +516,8 @@ enum mmdrv_cqm_event
 void mmdrv_host_cqm_event(enum mmdrv_cqm_event event, int16_t rssi);
 
 void mmdrv_host_hw_scan_complete(enum mmwlan_scan_state state);
+
+void mmdrv_host_ndp_probe_req_rx(uint16_t vif_id, uint8_t bw_mhz, bool is_pv1);
 
 void mmdrv_host_stats_increment_datapath_driver_rx_alloc_failures(void);
 

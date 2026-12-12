@@ -1,9 +1,10 @@
 /*
- * Copyright 2024 Morse Micro
+ * Copyright 2024-2026 Morse Micro
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <endian.h>
+#include <stddef.h>
 
 #include "mmiperf_private.h"
 
@@ -80,6 +81,16 @@ void iperf_populate_udp_server_report(struct mmiperf_state *base_state,
     report->datagrams = htobe32(base_state->report.rx_frames);
     report->IPGcnt = htobe32(base_state->report.ipg_count);
     report->IPGsum = htobe32(base_state->report.ipg_sum_ms);
+}
+
+uint16_t iperf_udp_header_len(enum iperf_version version)
+{
+    if (version == IPERF_VERSION_2_0_9)
+    {
+        /* The Iperf 2.0.9 header ends before id_hi. */
+        return offsetof(struct iperf_udp_header, id_hi);
+    }
+    return sizeof(struct iperf_udp_header);
 }
 
 bool iperf_parse_udp_server_report(struct mmiperf_state *base_state,

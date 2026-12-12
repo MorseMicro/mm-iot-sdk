@@ -1,7 +1,7 @@
 var searchData=
 [
   ['aci_0',['aci',['../structmmwlan__qos__queue__params.html#a4a0016a33d19a5bc0be2aed37a5484ad',1,'mmwlan_qos_queue_params']]],
-  ['addr_1',['addr',['../structstruct__mac__addr.html#a1aaf6a7b27669e437c63e1874aa8236c',1,'struct_mac_addr::addr()'],['../structstruct__ip__addr.html#aec74123a613ab33e674edf721cf2a467',1,'struct_ip_addr::addr()']]],
+  ['addr_1',['addr',['../structstruct__mac__addr.html#a1aaf6a7b27669e437c63e1874aa8236c',1,'struct_mac_addr::addr'],['../structstruct__ip__addr.html#aec74123a613ab33e674edf721cf2a467',1,'struct_ip_addr::addr']]],
   ['agent_5fstart_5farg_2',['agent_start_arg',['../structmmagic__controller__init__args.html#ad4cb5d4849209ecbfd9dfee862356567',1,'mmagic_controller_init_args']]],
   ['agent_5fstart_5fcb_3',['agent_start_cb',['../structmmagic__controller__init__args.html#aa1ac688d884e3a97346c243eef10669e',1,'mmagic_controller_init_args']]],
   ['agent_5fstarted_5fsemb_4',['agent_started_semb',['../m2m__controller_8c.html#a126582c7db4ae7352929162212ca9382',1,'m2m_controller.c']]],
@@ -11,13 +11,13 @@ var searchData=
   ['airtime_5fmin_5fus_8',['airtime_min_us',['../structmmwlan__s1g__channel.html#a1d2de953b66a3f3ab83e9ef31856b69c',1,'mmwlan_s1g_channel']]],
   ['akm_5fsuites_9',['akm_suites',['../structmm__rsn__information.html#afeb14b10b4d3254ddc7cba7fd6427255',1,'mm_rsn_information']]],
   ['amount_10',['amount',['../structmmiperf__client__args.html#acc821f1f8b906b475419389cb2ac6840',1,'mmiperf_client_args']]],
-  ['app_5fversion_11',['app_version',['../structmmagic__cli__init__args.html#a1bb65a2fbd8ab2521bfba887fd55c314',1,'mmagic_cli_init_args::app_version()'],['../structmmagic__m2m__agent__init__args.html#ad4731621e21f22b29c7cb8bf54e55ab9',1,'mmagic_m2m_agent_init_args::app_version()']]],
+  ['app_5fversion_11',['app_version',['../structmmagic__cli__init__args.html#a1bb65a2fbd8ab2521bfba887fd55c314',1,'mmagic_cli_init_args::app_version'],['../structmmagic__m2m__agent__init__args.html#ad4731621e21f22b29c7cb8bf54e55ab9',1,'mmagic_m2m_agent_init_args::app_version']]],
   ['application_5fversion_12',['application_version',['../structstruct__version__info.html#a356046d0378fabaf71581e810d8d84d6',1,'struct_version_info']]],
   ['arg_13',['arg',['../structmmwlan__fatal__error__args.html#a08b8a08b894c3d7c10df4e6da83d1f03',1,'mmwlan_fatal_error_args']]],
-  ['args_14',['args',['../structmmwlan__scan__req.html#aa043d7fb919fb60301e7e1031940a085',1,'mmwlan_scan_req::args()'],['../structmmwlan__dpp__cb__args.html#a02f8dc30ca3410a73f8ab26e190a28be',1,'mmwlan_dpp_cb_args::args()']]],
+  ['args_14',['args',['../structmmwlan__scan__req.html#aa043d7fb919fb60301e7e1031940a085',1,'mmwlan_scan_req::args'],['../structmmwlan__dpp__cb__args.html#aa2b02a6996aa1ead139fd1346cc288e4',1,'mmwlan_dpp_cb_args::args']]],
   ['async_5fstart_15',['async_start',['../structmmwlan__ap__args.html#a69607f4be5d5168749aecc6c9573412a',1,'mmwlan_ap_args']]],
-  ['auth_5ffailure_16',['auth_failure',['../structmmwlan__dpp__cb__args.html#a49bd9a71d3efde0a02064959c1637896',1,'mmwlan_dpp_cb_args']]],
-  ['auth_5freq_5frx_17',['auth_req_rx',['../structmmwlan__dpp__cb__args.html#ace142e6525f352b11ed7e58d10e9219f',1,'mmwlan_dpp_cb_args']]],
-  ['auth_5fsuccess_18',['auth_success',['../structmmwlan__dpp__cb__args.html#a508b1daa63e1458332499dae031f68e7',1,'mmwlan_dpp_cb_args']]],
+  ['auth_5ffailure_16',['auth_failure',['../structmmwlan__dpp__cb__args.html#a6d8bf2bf6e2b83fe71c15c7a26dbc223',1,'mmwlan_dpp_cb_args']]],
+  ['auth_5freq_5frx_17',['auth_req_rx',['../structmmwlan__dpp__cb__args.html#a8ece56d9b543019c88a0f60915ca0a20',1,'mmwlan_dpp_cb_args']]],
+  ['auth_5fsuccess_18',['auth_success',['../structmmwlan__dpp__cb__args.html#a5c28b1610bf797d526f9ba4c3aaf1851',1,'mmwlan_dpp_cb_args']]],
   ['avg_5ftime_5fms_19',['avg_time_ms',['../structstruct__ping__status.html#a9391646295b6c202a210ff7d5234b373',1,'struct_ping_status']]]
 ];

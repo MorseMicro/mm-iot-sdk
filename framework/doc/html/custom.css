@@ -1,0 +1,50 @@
+/*
+ * Copyright 2026 Morse Micro
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Morse Micro overrides for the vendored doxygen-awesome-css theme. Listed last in
+ * HTML_EXTRA_STYLESHEET so these variables win over the theme defaults.
+ */
+
+html {
+    --primary-color: #7719aa;
+    --primary-dark-color: #5a1381;
+    --primary-light-color: #b07fd0;
+    --blockquote-background: rgba(119, 25, 170, 0.06);
+    --blockquote-foreground: var(--page-foreground-color);
+}
+
+html.dark-mode {
+    --primary-color: #b57ad9;
+    --primary-dark-color: #d3b0ea;
+    --primary-light-color: #7d3fa3;
+    --blockquote-background: rgba(181, 122, 217, 0.12);
+    --blockquote-foreground: var(--page-foreground-color);
+}
+
+blockquote {
+    border-left: 4px solid var(--primary-color);
+}
+
+blockquote::before, blockquote::after {
+    color: var(--primary-color);
+    opacity: .4;
+}
+
+/* Many diagrams have transparent backgrounds and dark content, so give them a light panel. */
+html.dark-mode div.image img {
+    background: #ffffff;
+    padding: var(--spacing-small);
+    border-radius: var(--border-radius-medium);
+}
+
+/* Put the version on its own line so build IDs of any length fit in the fixed-width sidebar. */
+#projectnumber {
+    display: block;
+}
+
+/* logo.svg is a black disc with white holes; invert it to a white disc with black holes in dark mode. */
+html.dark-mode #projectlogo img {
+    filter: invert(1);
+}

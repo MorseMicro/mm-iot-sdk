@@ -3269,9 +3269,6 @@ void wpa_config_free(struct wpa_config *config)
 	wpabuf_free(config->dik);
 	wpabuf_free(config->wfa_gen_capa_supp);
 	wpabuf_free(config->wfa_gen_capa_cert);
-#ifdef CONFIG_MORSE_STANDBY_MODE
-	os_free(config->standby_session_dir);
-#endif
 
 	os_free(config);
 }
@@ -5947,9 +5944,6 @@ static const struct global_parse_data global_fields[] = {
 #endif /* CONFIG_WNM */
 	{ INT_RANGE(wowlan_disconnect_on_deinit, 0, 1), 0},
 	{ INT_RANGE(rsn_overriding, 0, 2), 0},
-#ifdef CONFIG_MORSE_STANDBY_MODE
-	{ STR(standby_session_dir), 0 },
-#endif
 #ifdef CONFIG_MORSE_KEEP_ALIVE_OFFLOAD
 	{ INT_RANGE(vendor_keep_alive_offload, 0, 1), 0},
 #endif

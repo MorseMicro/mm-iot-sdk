@@ -1,5 +1,5 @@
 /*
- * Copyright 2021-2023 Morse Micro
+ * Copyright 2021-2026 Morse Micro
  * SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-MorseMicroCommercial
  */
 
@@ -32,6 +32,7 @@ void umac_ps_reset(struct umac_data *umacd)
 {
     struct umac_ps_data *data = umac_data_get_ps(umacd);
     data->pwr_mode = MMWLAN_PS_DISABLED;
+    data->pwr_mode_sent = false;
     data->suspended = false;
     MMLOG_DBG("Power save reset\n");
 }
@@ -59,7 +60,7 @@ void umac_ps_update_mode(struct umac_data *umacd)
         new_mode = MMWLAN_PS_DISABLED;
     }
 
-    if (data->pwr_mode == new_mode)
+    if (data->pwr_mode_sent && (data->pwr_mode == new_mode))
     {
         MMLOG_DBG("PS mode already set to %s\n",
                   new_mode == MMWLAN_PS_DISABLED ? "disabled" : "enabled");
@@ -80,6 +81,7 @@ void umac_ps_update_mode(struct umac_data *umacd)
             status = mmdrv_set_chip_power_save_enabled(sta_vif_id, true);
             MMOSAL_DEV_ASSERT(status == MMWLAN_SUCCESS);
             data->pwr_mode = new_mode;
+            data->pwr_mode_sent = true;
             break;
 
         case MMWLAN_PS_DISABLED:
@@ -88,6 +90,7 @@ void umac_ps_update_mode(struct umac_data *umacd)
             status = mmdrv_set_chip_power_save_enabled(sta_vif_id, false);
             MMOSAL_DEV_ASSERT(status == MMWLAN_SUCCESS);
             data->pwr_mode = new_mode;
+            data->pwr_mode_sent = true;
             break;
 
         default:

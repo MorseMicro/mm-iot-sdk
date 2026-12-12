@@ -1211,7 +1211,13 @@ int mmconfig_write_data(const char *key, const void *data, size_t size)
     switch (result)
     {
         case MMCONFIG_OK:
-            /* Skip write if key already exists and has the same data */
+            if (data == NULL)
+            {
+                /* Always delete key. */
+                break;
+            }
+
+            /* Skip write if key already exists and has the same data. */
             mmosal_mutex_get(mmconfig_mutex, UINT32_MAX);
             result = mmconfig_read_data(key, &currvalue);
             mmosal_mutex_release(mmconfig_mutex);

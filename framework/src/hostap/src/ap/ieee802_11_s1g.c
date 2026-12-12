@@ -206,15 +206,7 @@ static u8 hostapd_s1g_get_oper_class_s1g(u16 s1g_op,
 		break;
 	case 14:
 		bw = S1G_OPER_CHWIDTH_1;
-		start_freq = 917500;
-		break;
-	case 15:
-		bw = S1G_OPER_CHWIDTH_2;
-		start_freq = 917500;
-		break;
-	case 16:
-		bw = S1G_OPER_CHWIDTH_4;
-		start_freq = 917500;
+		start_freq = 917000;
 		break;
 	case 17:
 		bw = S1G_OPER_CHWIDTH_1;
@@ -308,6 +300,15 @@ static u8 hostapd_s1g_get_oper_class_s1g(u16 s1g_op,
 	case 40:
 		bw = S1G_OPER_CHWIDTH_8;
 		start_freq = 894000;
+		break;
+	/* JP850MHz proprietary op classes */
+	case 195:
+		bw = S1G_OPER_CHWIDTH_1;
+		start_freq = 800000;
+		break;
+	case 196:
+		bw = S1G_OPER_CHWIDTH_2;
+		start_freq = 800000;
 		break;
 	default:
 		return -1;

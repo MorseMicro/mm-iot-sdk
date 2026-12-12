@@ -3177,9 +3177,20 @@ static int wpa_ft_process_auth_req(struct wpa_state_machine *sm,
 	size_t identity_len = 0, radius_cui_len = 0;
 	size_t pmk_r1_len, kdk_len, len;
 	int retval = WLAN_STATUS_UNSPECIFIED_FAILURE;
+	bool prev_pmk_r1_name_valid;
+	u8 prev_pmk_r1_name[WPA_PMK_NAME_LEN];
+	u8 prev_snonce[WPA_NONCE_LEN];
 
 	*resp_ies = NULL;
 	*resp_ies_len = 0;
+
+	/* Save the previous call's state before it gets cleared below, so a
+	 * retransmitted Authentication Request (which re-enters this same
+	 * function) can be recognized further down and answered with the
+	 * same ANonce instead of generating a new one. */
+	prev_pmk_r1_name_valid = sm->pmk_r1_name_valid;
+	os_memcpy(prev_pmk_r1_name, sm->pmk_r1_name, WPA_PMK_NAME_LEN);
+	os_memcpy(prev_snonce, sm->SNonce, WPA_NONCE_LEN);
 
 	sm->pmk_r1_name_valid = 0;
 	conf = &sm->wpa_auth->conf;
@@ -3303,16 +3314,22 @@ static int wpa_ft_process_auth_req(struct wpa_state_machine *sm,
 
 pmk_r1_derived:
 	wpa_hexdump_key(MSG_DEBUG, "FT: Selected PMK-R1", pmk_r1, pmk_r1_len);
-	sm->pmk_r1_name_valid = 1;
-	os_memcpy(sm->pmk_r1_name, pmk_r1_name, WPA_PMK_NAME_LEN);
-	os_memcpy(sm->pmk_r1, pmk_r1, pmk_r1_len);
-	sm->pmk_r1_len = pmk_r1_len;
 
-	if (random_get_bytes(sm->ANonce, WPA_NONCE_LEN)) {
+	if (prev_pmk_r1_name_valid &&
+	    os_memcmp(prev_pmk_r1_name, pmk_r1_name, WPA_PMK_NAME_LEN) == 0 &&
+	    os_memcmp(prev_snonce, parse.fte_snonce, WPA_NONCE_LEN) == 0) {
+		wpa_printf(MSG_DEBUG,
+			   "FT: Retransmitted Authentication Request for already-answered FT auth - reusing existing ANonce");
+	} else if (random_get_bytes(sm->ANonce, WPA_NONCE_LEN)) {
 		wpa_printf(MSG_DEBUG, "FT: Failed to get random data for "
 			   "ANonce");
 		goto out;
 	}
+
+	sm->pmk_r1_name_valid = 1;
+	os_memcpy(sm->pmk_r1_name, pmk_r1_name, WPA_PMK_NAME_LEN);
+	os_memcpy(sm->pmk_r1, pmk_r1, pmk_r1_len);
+	sm->pmk_r1_len = pmk_r1_len;
 
 	/* Now that we know the correct PMK-R1 length and as such, the length
 	 * of the MIC field, fetch the SNonce. */

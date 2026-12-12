@@ -1049,6 +1049,126 @@ fail:
 }
 
 
+#ifdef CONFIG_SAE_PT_CACHE
+
+#ifndef SAE_PT_CACHE_SIZE
+#define SAE_PT_CACHE_SIZE 4
+#endif /* SAE_PT_CACHE_SIZE */
+
+struct sae_pt_cache_entry {
+	u8 key[SHA256_MAC_LEN];
+	size_t pt_len;
+	u8 pt[2 * SAE_MAX_ECC_PRIME_LEN];
+};
+
+static struct sae_pt_cache_entry sae_pt_cache[SAE_PT_CACHE_SIZE];
+static unsigned int sae_pt_cache_next;
+
+
+static int sae_pt_cache_key(int group, const u8 *ssid, size_t ssid_len,
+			    const u8 *password, size_t password_len,
+			    const u8 *identifier, size_t identifier_len,
+			    u8 *key)
+{
+	u8 hdr[8];
+	const u8 *addr[4];
+	size_t len[4];
+
+	WPA_PUT_BE16(hdr, group);
+	WPA_PUT_BE16(&hdr[2], ssid_len);
+	WPA_PUT_BE16(&hdr[4], password_len);
+	WPA_PUT_BE16(&hdr[6], identifier_len);
+	addr[0] = hdr;
+	len[0] = sizeof(hdr);
+	addr[1] = ssid;
+	len[1] = ssid_len;
+	addr[2] = password;
+	len[2] = password_len;
+	addr[3] = identifier;
+	len[3] = identifier_len;
+
+	return sha256_vector(4, addr, len, key);
+}
+
+
+static struct crypto_ec_point *
+sae_pt_cache_get(struct crypto_ec *ec, const u8 *key)
+{
+	unsigned int i;
+
+	for (i = 0; i < SAE_PT_CACHE_SIZE; i++) {
+		struct sae_pt_cache_entry *e = &sae_pt_cache[i];
+
+		if (e->pt_len &&
+		    os_memcmp_const(e->key, key, SHA256_MAC_LEN) == 0) {
+			wpa_printf(MSG_DEBUG, "SAE: Using cached PT");
+			return crypto_ec_point_from_bin(ec, e->pt);
+		}
+	}
+
+	return NULL;
+}
+
+
+static void sae_pt_cache_add(struct crypto_ec *ec,
+			     const struct crypto_ec_point *pt, const u8 *key)
+{
+	struct sae_pt_cache_entry *e = &sae_pt_cache[sae_pt_cache_next];
+	size_t prime_len = crypto_ec_prime_len(ec);
+
+	forced_memzero(e, sizeof(*e));
+	if (crypto_ec_point_to_bin(ec, pt, e->pt, e->pt + prime_len) < 0) {
+		forced_memzero(e, sizeof(*e));
+		return;
+	}
+	os_memcpy(e->key, key, SHA256_MAC_LEN);
+	e->pt_len = 2 * prime_len;
+	sae_pt_cache_next = (sae_pt_cache_next + 1) % SAE_PT_CACHE_SIZE;
+}
+
+
+void sae_pt_cache_flush(void)
+{
+	forced_memzero(sae_pt_cache, sizeof(sae_pt_cache));
+	sae_pt_cache_next = 0;
+}
+
+#endif /* CONFIG_SAE_PT_CACHE */
+
+
+static struct crypto_ec_point *
+sae_derive_pt_ecc_cached(struct crypto_ec *ec, int group,
+			 const u8 *ssid, size_t ssid_len,
+			 const u8 *password, size_t password_len,
+			 const u8 *identifier, size_t identifier_len)
+{
+	struct crypto_ec_point *pt;
+#ifdef CONFIG_SAE_PT_CACHE
+	u8 key[SHA256_MAC_LEN];
+	bool have_key;
+
+	have_key = sae_pt_cache_key(group, ssid, ssid_len, password,
+				    password_len, identifier, identifier_len,
+				    key) == 0;
+	if (have_key) {
+		pt = sae_pt_cache_get(ec, key);
+		if (pt)
+			return pt;
+	}
+#endif /* CONFIG_SAE_PT_CACHE */
+
+	pt = sae_derive_pt_ecc(ec, group, ssid, ssid_len, password,
+			       password_len, identifier, identifier_len);
+
+#ifdef CONFIG_SAE_PT_CACHE
+	if (pt && have_key)
+		sae_pt_cache_add(ec, pt, key);
+#endif /* CONFIG_SAE_PT_CACHE */
+
+	return pt;
+}
+
+
 static struct sae_pt *
 sae_derive_pt_group(int group, const u8 *ssid, size_t ssid_len,
 		    const u8 *password, size_t password_len,
@@ -1078,9 +1198,11 @@ sae_derive_pt_group(int group, const u8 *ssid, size_t ssid_len,
 	pt->group = group;
 	pt->ec = crypto_ec_init(group);
 	if (pt->ec) {
-		pt->ecc_pt = sae_derive_pt_ecc(pt->ec, group, ssid, ssid_len,
-					       password, password_len,
-					       identifier, identifier_len);
+		pt->ecc_pt = sae_derive_pt_ecc_cached(pt->ec, group,
+						      ssid, ssid_len,
+						      password, password_len,
+						      identifier,
+						      identifier_len);
 		if (!pt->ecc_pt) {
 			wpa_printf(MSG_DEBUG, "SAE: Failed to derive PT");
 			goto fail;

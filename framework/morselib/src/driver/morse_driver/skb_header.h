@@ -100,10 +100,6 @@ struct MM_PACKED morse_skb_tx_status
     struct morse_skb_rate_info rates[MORSE_SKB_MAX_RATES];
 };
 
-#define MORSE_TXSTS_AMPDU_INFO_GET_TAG(x) (((x) >> 10) & 0x3F)
-#define MORSE_TXSTS_AMPDU_INFO_GET_LEN(x) (((x) >> 5) & 0x1F)
-#define MORSE_TXSTS_AMPDU_INFO_GET_SUC(x) ((x) & 0x1F)
-
 struct MM_PACKED morse_skb_tx_info
 {
     uint32_t flags;

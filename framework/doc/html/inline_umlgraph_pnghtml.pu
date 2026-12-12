@@ -77,222 +77,222 @@ f3 --> f2
 f2 --> c0
 @enduml
 @startuml inline_umlgraph_2.png
-skinparam SequenceMessageAlign center
-!pragma teoz true
-
-title WNM Sleep Overview
-
-box Station Side
-participant APP
-participant MMWLAN
-participant CHIP
-end box
-
-box Access Point
-participant AP
-end box
-
-== STA has already associated to the AP ==
-== Enable WNM sleep ==
-
-APP -> MMWLAN: mmwlan_set_wnm_sleep_enabled(true) \n mmwlan_set_wnm_sleep_enabled_ext(&wnm_sleep_args)
-
-loop Retry until succesful response, error, or max attempts (60)
-    MMWLAN -> AP: \t\t\t tx_wnm_action_frame (req) \t\t
-    ... sometime later (~100ms in most cases) ...
-    AP -> MMWLAN: \t\t\t tx_wnm_action_frame (resp) \t\t
-end
-
-alt successful response from AP
-    alt Chip Power Down=True
-        MMWLAN -> CHIP: Power down chip
-        CHIP --> MMWLAN
-    else Chip Power Down=False
-        MMWLAN -> CHIP: Enter low power mode
-        CHIP --> MMWLAN
-    end
-
-    MMWLAN --> APP: MMWLAN_SUCCESS
-    else #Pink Exceeded retry attempts
-    MMWLAN --> APP: MMWLAN_TIMED_OUT
-    else #LightCoral Some other error
-    MMWLAN --> APP: MMWLAN_ERROR
-end
-
-== Disable WNM sleep ==
-
-APP -> MMWLAN: mmwlan_set_wnm_sleep_enabled(false) \n mmwlan_set_wnm_sleep_enabled_ext(&wnm_sleep_args)
-
-alt Chip Power Down=True
-    MMWLAN -> CHIP: Power up chip
-    CHIP --> MMWLAN
-else Chip Power Down=False
-    MMWLAN -> CHIP: Exit low power mode
-    CHIP --> MMWLAN
-end
-
-loop Retry until succesful response, error, or max attempts (60)
-    MMWLAN -> AP: \t\t\t tx_wnm_action_frame (req) \t\t
-    ... sometime later (~100ms in most cases) ...
-    AP -> MMWLAN: \t\t\t tx_wnm_action_frame (resp) \t\t
-end
-
-alt successful response from AP
-    MMWLAN --> APP: MMWLAN_SUCCESS
-    else #Pink Exceeded retry attempts
-    MMWLAN --> APP: MMWLAN_TIMED_OUT
-    else #LightCoral Some other error
-    MMWLAN --> APP: MMWLAN_ERROR
-end
+ skinparam SequenceMessageAlign center
+ !pragma teoz true
+ 
+ title WNM Sleep Overview
+ 
+ box Station Side
+ participant APP
+ participant MMWLAN
+ participant CHIP
+ end box
+ 
+ box Access Point
+ participant AP
+ end box
+ 
+ == STA has already associated to the AP ==
+ == Enable WNM sleep ==
+ 
+ APP -> MMWLAN: mmwlan_set_wnm_sleep_enabled(true) \n mmwlan_set_wnm_sleep_enabled_ext(&wnm_sleep_args)
+ 
+ loop Retry until succesful response, error, or max attempts (60)
+     MMWLAN -> AP: \t\t\t tx_wnm_action_frame (req) \t\t
+     ... sometime later (~100ms in most cases) ...
+     AP -> MMWLAN: \t\t\t tx_wnm_action_frame (resp) \t\t
+ end
+ 
+ alt successful response from AP
+     alt Chip Power Down=True
+         MMWLAN -> CHIP: Power down chip
+         CHIP --> MMWLAN
+     else Chip Power Down=False
+         MMWLAN -> CHIP: Enter low power mode
+         CHIP --> MMWLAN
+     end
+ 
+     MMWLAN --> APP: MMWLAN_SUCCESS
+     else #Pink Exceeded retry attempts
+     MMWLAN --> APP: MMWLAN_TIMED_OUT
+     else #LightCoral Some other error
+     MMWLAN --> APP: MMWLAN_ERROR
+ end
+ 
+ == Disable WNM sleep ==
+ 
+ APP -> MMWLAN: mmwlan_set_wnm_sleep_enabled(false) \n mmwlan_set_wnm_sleep_enabled_ext(&wnm_sleep_args)
+ 
+ alt Chip Power Down=True
+     MMWLAN -> CHIP: Power up chip
+     CHIP --> MMWLAN
+ else Chip Power Down=False
+     MMWLAN -> CHIP: Exit low power mode
+     CHIP --> MMWLAN
+ end
+ 
+ loop Retry until succesful response, error, or max attempts (60)
+     MMWLAN -> AP: \t\t\t tx_wnm_action_frame (req) \t\t
+     ... sometime later (~100ms in most cases) ...
+     AP -> MMWLAN: \t\t\t tx_wnm_action_frame (resp) \t\t
+ end
+ 
+ alt successful response from AP
+     MMWLAN --> APP: MMWLAN_SUCCESS
+     else #Pink Exceeded retry attempts
+     MMWLAN --> APP: MMWLAN_TIMED_OUT
+     else #LightCoral Some other error
+     MMWLAN --> APP: MMWLAN_ERROR
+ end
 @enduml
 @startuml inline_umlgraph_3.png
-hide time-axis
-title Data Link Packet Write Transfer
-scale 100 as 50 pixels
-concise "SPI MOSI" as mosi
-concise "SPI MISO" as miso
-concise "SPI CLK" as clk
-binary "SPI CS" as cs
-binary "Ready" as rdy
-binary "Wake" as wake
-@0
-mosi is {-}
-miso is {-}
-clk is {-}
-cs is high
-rdy is low
-wake is low
-
-@50
-wake is high
-@100
-rdy is high
-@200
-cs is low
-@205
-mosi is Header
-clk is CLK
-@400
-mosi is CRC
-@495
-mosi is {-}
-clk is {-}
-@500
-cs is high
-@550
-rdy is low
-
-@600
-cs is low
-@605
-mosi is Packet
-clk is CLK
-@1100
-mosi is CRC
-@1195
-mosi is {-}
-clk is {-}
-@1200
-cs is high
-@1250
-rdy is high
-
-@1300
-cs is low
-@1305
-miso is Ack
-clk is CLK
-@1500
-miso is CRC
-@1595
-miso is {-}
-clk is {-}
-@1600
-cs is high
-
-@1610
-rdy is low
-
-@1650
-wake is low
-
-highlight 200 to 500 : SPI write transaction
-highlight 600 to 1200 : SPI write transaction
-highlight 1300 to 1600 : SPI read transaction
+ hide time-axis
+ title Data Link Packet Write Transfer
+ scale 100 as 50 pixels
+ concise "SPI MOSI" as mosi
+ concise "SPI MISO" as miso
+ concise "SPI CLK" as clk
+ binary "SPI CS" as cs
+ binary "Ready" as rdy
+ binary "Wake" as wake
+ @0
+ mosi is {-}
+ miso is {-}
+ clk is {-}
+ cs is high
+ rdy is low
+ wake is low
+ 
+ @50
+ wake is high
+ @100
+ rdy is high
+ @200
+ cs is low
+ @205
+ mosi is Header
+ clk is CLK
+ @400
+ mosi is CRC
+ @495
+ mosi is {-}
+ clk is {-}
+ @500
+ cs is high
+ @550
+ rdy is low
+ 
+ @600
+ cs is low
+ @605
+ mosi is Packet
+ clk is CLK
+ @1100
+ mosi is CRC
+ @1195
+ mosi is {-}
+ clk is {-}
+ @1200
+ cs is high
+ @1250
+ rdy is high
+ 
+ @1300
+ cs is low
+ @1305
+ miso is Ack
+ clk is CLK
+ @1500
+ miso is CRC
+ @1595
+ miso is {-}
+ clk is {-}
+ @1600
+ cs is high
+ 
+ @1610
+ rdy is low
+ 
+ @1650
+ wake is low
+ 
+ highlight 200 to 500 : SPI write transaction
+ highlight 600 to 1200 : SPI write transaction
+ highlight 1300 to 1600 : SPI read transaction
 @enduml
 @startuml inline_umlgraph_4.png
-hide time-axis
-title Data Link Packet Read Transfer
-scale 100 as 50 pixels
-concise "SPI MOSI" as mosi
-concise "SPI MISO" as miso
-concise "SPI CLK" as clk
-binary "SPI CS" as cs
-binary "Ready" as rdy
-binary "Wake" as wake
-@0
-mosi is {-}
-miso is {-}
-clk is {-}
-cs is high
-rdy is low
-wake is low
-
-@50
-wake is high
-@100
-rdy is high
-@200
-cs is low
-@205
-mosi is Header
-clk is CLK
-@400
-mosi is CRC
-@495
-mosi is {-}
-clk is {-}
-@500
-cs is high
-@550
-rdy is low
-
-@600
-cs is low
-@605
-miso is Length
-clk is CLK
-@800
-miso is CRC
-@895
-miso is {-}
-clk is {-}
-@900
-cs is high
-@950
-rdy is high
-
-
-@1000
-cs is low
-@1005
-miso is Packet
-clk is CLK
-@1500
-miso is CRC
-@1595
-miso is {-}
-clk is {-}
-@1600
-cs is high
-
-@1610
-rdy is low
-
-@1650
-wake is low
-
-highlight 200 to 500 : SPI write transaction
-highlight 600 to 900 : SPI read transaction
-highlight 1000 to 1600 : SPI read transaction
+ hide time-axis
+ title Data Link Packet Read Transfer
+ scale 100 as 50 pixels
+ concise "SPI MOSI" as mosi
+ concise "SPI MISO" as miso
+ concise "SPI CLK" as clk
+ binary "SPI CS" as cs
+ binary "Ready" as rdy
+ binary "Wake" as wake
+ @0
+ mosi is {-}
+ miso is {-}
+ clk is {-}
+ cs is high
+ rdy is low
+ wake is low
+ 
+ @50
+ wake is high
+ @100
+ rdy is high
+ @200
+ cs is low
+ @205
+ mosi is Header
+ clk is CLK
+ @400
+ mosi is CRC
+ @495
+ mosi is {-}
+ clk is {-}
+ @500
+ cs is high
+ @550
+ rdy is low
+ 
+ @600
+ cs is low
+ @605
+ miso is Length
+ clk is CLK
+ @800
+ miso is CRC
+ @895
+ miso is {-}
+ clk is {-}
+ @900
+ cs is high
+ @950
+ rdy is high
+ 
+ 
+ @1000
+ cs is low
+ @1005
+ miso is Packet
+ clk is CLK
+ @1500
+ miso is CRC
+ @1595
+ miso is {-}
+ clk is {-}
+ @1600
+ cs is high
+ 
+ @1610
+ rdy is low
+ 
+ @1650
+ wake is low
+ 
+ highlight 200 to 500 : SPI write transaction
+ highlight 600 to 900 : SPI read transaction
+ highlight 1000 to 1600 : SPI read transaction
 @enduml

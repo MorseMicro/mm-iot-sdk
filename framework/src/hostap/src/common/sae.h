@@ -169,6 +169,9 @@ struct crypto_bignum *
 sae_derive_pwe_from_pt_ffc(const struct sae_pt *pt,
 			   const u8 *addr1, const u8 *addr2);
 void sae_deinit_pt(struct sae_pt *pt);
+#ifdef CONFIG_SAE_PT_CACHE
+void sae_pt_cache_flush(void);
+#endif /* CONFIG_SAE_PT_CACHE */
 
 /* sae_pk.c */
 #ifdef CONFIG_SAE_PK

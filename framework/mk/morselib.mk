@@ -116,6 +116,7 @@ MORSELIB_SRCS_C += morselib/src/driver/driver.c
 MORSELIB_SRCS_C += morselib/src/driver/driver_task.c 
 MORSELIB_SRCS_C += morselib/src/driver/puff/puff.c 
 MORSELIB_SRCS_C += morselib/src/driver/morse_crc/morse_crc.c 
+MORSELIB_SRCS_C += morselib/src/driver/morse_driver/chip_if.c 
 MORSELIB_SRCS_C += morselib/src/driver/morse_driver/command.c 
 MORSELIB_SRCS_C += morselib/src/driver/morse_driver/coredump.c 
 MORSELIB_SRCS_C += morselib/src/driver/morse_driver/event.c 

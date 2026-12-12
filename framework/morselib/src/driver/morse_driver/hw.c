@@ -106,38 +106,6 @@ void morse_hw_toggle_aon_latch(struct driver_data *driverd)
     }
 }
 
-bool is_efuse_xtal_wait_supported(struct driver_data *driverd)
-{
-    int ret;
-    uint32_t efuse_data2;
-    uint32_t efuse_xtal_wait;
-
-    if (MORSE_REG_EFUSE_DATA0(driverd) == 0)
-    {
-        return true;
-    }
-
-    if (MORSE_REG_EFUSE_DATA2(driverd) != 0)
-    {
-        morse_trns_claim(driverd);
-        ret = morse_trns_read_le32(driverd, MORSE_REG_EFUSE_DATA2(driverd), &efuse_data2);
-        morse_trns_release(driverd);
-        if (ret < 0)
-        {
-            MMLOG_ERR("EFuse data2 value read failed: %d\n", ret);
-            return false;
-        }
-        efuse_xtal_wait = (efuse_data2 & MM610X_EFUSE_DATA2_XTAL_WAIT_POS);
-        if (!efuse_xtal_wait)
-        {
-            MMLOG_ERR("EFuse xtal wait bits not set\n");
-            return false;
-        }
-        return true;
-    }
-    return false;
-}
-
 bool morse_hw_is_memory(struct driver_data *driverd, uint32_t addr)
 {
     int i;

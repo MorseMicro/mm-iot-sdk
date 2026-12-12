@@ -9164,6 +9164,10 @@ void wpa_supplicant_deinit(struct wpa_global *global)
 
 	random_deinit();
 
+#ifdef CONFIG_SAE_PT_CACHE
+	sae_pt_cache_flush();
+#endif /* CONFIG_SAE_PT_CACHE */
+
 	eloop_destroy();
 
 	if (global->params.pid_file) {

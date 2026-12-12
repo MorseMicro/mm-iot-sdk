@@ -2250,6 +2250,28 @@ static u8 * hostapd_fils_discovery(struct hostapd_data *hapd,
 
 #endif /* CONFIG_FILS */
 
+#ifdef CONFIG_IEEE80211AH
+/*
+ * S1G Beacon BSS BW subfield (IEEE Std 802.11-2024, Table 9-8), indexed by
+ * primary channel width (MHz) and operating channel width.
+ */
+static const u8 s1g_fc_bss_bw[3][S1G_OPER_CHWIDTH_16 + 1] = {
+	[1] = {
+		[S1G_OPER_CHWIDTH_1] = 1,
+		[S1G_OPER_CHWIDTH_2] = 0,
+		[S1G_OPER_CHWIDTH_4] = 2,
+		[S1G_OPER_CHWIDTH_8] = 4,
+		[S1G_OPER_CHWIDTH_16] = 6,
+	},
+	[2] = {
+		[S1G_OPER_CHWIDTH_2] = 1,
+		[S1G_OPER_CHWIDTH_4] = 3,
+		[S1G_OPER_CHWIDTH_8] = 5,
+		[S1G_OPER_CHWIDTH_16] = 7,
+	},
+};
+#endif /* CONFIG_IEEE80211AH */
+
 
 int ieee802_11_build_ap_params(struct hostapd_data *hapd,
 			       struct wpa_driver_ap_params *params)
@@ -2357,26 +2379,12 @@ int ieee802_11_build_ap_params(struct hostapd_data *hapd,
 		ext_head->frame_control = IEEE80211_FC(WLAN_FC_TYPE_EXT, WLAN_FC_STYPE_S1G_BEACON);
 		if (hapd->wpa_auth)
 			ext_head->frame_control |= 1 << 14;
-		/* For the time being we are supporting only 2 MHz as the minimum BW */
-		switch (hapd->iconf->s1g_oper_chwidth) {
-		case S1G_OPER_CHWIDTH_1:
-		case S1G_OPER_CHWIDTH_2:
+		if (hapd->iconf->s1g_prim_chwidth < ARRAY_SIZE(s1g_fc_bss_bw) &&
+		    hapd->iconf->s1g_oper_chwidth < ARRAY_SIZE(s1g_fc_bss_bw[0]))
+			bss_bw = s1g_fc_bss_bw[hapd->iconf->s1g_prim_chwidth]
+					      [hapd->iconf->s1g_oper_chwidth];
+		else
 			bss_bw = 0;
-			break;
-		case S1G_OPER_CHWIDTH_4:
-			bss_bw = 2;
-			break;
-		case S1G_OPER_CHWIDTH_8:
-			bss_bw = 4;
-			break;
-		case S1G_OPER_CHWIDTH_16:
-			bss_bw = 6;
-			break;
-		default:
-			/* An S1G AP should always support the minimum bss_bw */
-			bss_bw = 0;
-			break;
-		}
 		ext_head->frame_control |= bss_bw << 11;
 	} else
 #endif /* CONFIG_IEEE80211AH */

@@ -15,5 +15,6 @@ var group__MMOSAL__ASSERT =
     [ "MMOSAL_LOG_FAILURE_INFO", "group__MMOSAL__ASSERT.html#ga85c232ca83d2375318386c4ea49c7b17", null ],
     [ "MMOSAL_MAX_FAILURE_RECORDS", "group__MMOSAL__ASSERT.html#ga98c9317eeccabe1644c790812bcad227", null ],
     [ "mmosal_impl_assert", "group__MMOSAL__ASSERT.html#ga41b8d9eb883471f448679cc06cf322e0", null ],
-    [ "mmosal_log_failure_info", "group__MMOSAL__ASSERT.html#ga351ea740e61f98a4e92442ace45ab24e", null ]
+    [ "mmosal_log_failure_info", "group__MMOSAL__ASSERT.html#ga351ea740e61f98a4e92442ace45ab24e", null ],
+    [ "mmosal_print_failure_info_from_fault", "group__MMOSAL__ASSERT.html#gad0ff2f2f29bf1383ac94cdaa71a6666c", null ]
 ];

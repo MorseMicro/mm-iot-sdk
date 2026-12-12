@@ -3307,15 +3307,6 @@ static int hostapd_config_fill(struct hostapd_config *conf,
 			return 1;
 		}
 		bss->dtim_period = val;
-	} else if (os_strcmp(buf, "short_beacon_int") == 0) {
-		int val = atoi(pos);
-
-		if (val < 1 || val > 65535) {
-			wpa_printf(MSG_ERROR, "Line %d: invalid short_beacon_int %d",
-				   line, val);
-			return 1;
-		}
-		bss->short_beacon_int = val;
 	} else if (os_strcmp(buf, "bss_load_update_period") == 0) {
 		int val = atoi(pos);
 
@@ -3817,18 +3808,6 @@ static int hostapd_config_fill(struct hostapd_config *conf,
 	} else if (os_strcmp(buf, "mbssid_max") == 0) {
 		conf->mbssid_max = atoi(pos);
 #endif /* CONFIG_IEEE80211AX || CONFIG_IEEE80211AH */
-#ifdef CONFIG_IEEE80211AH
-	} else if (os_strcmp(buf, "ieee80211ah") == 0) {
-		conf->ieee80211ah = atoi(pos);
-	} else if (os_strcmp(buf, "s1g_start_freq") == 0) {
-		conf->s1g_start_freq = atoi(pos);
-	} else if (os_strcmp(buf, "s1g_oper_chwidth") == 0) {
-		conf->s1g_oper_chwidth = atoi(pos);
-	} else if (os_strcmp(buf, "s1g_op_class") == 0) {
-		conf->s1g_op_class = atoi(pos);
-	} else if (os_strcmp(buf, "s1g_basic_mcs_nss_set") == 0) {
-		conf->s1g_basic_mcs_nss_set = atoi(pos);
-#endif /* CONFIG_IEEE80211AH */
 	} else if (os_strcmp(buf, "max_listen_interval") == 0) {
 		bss->max_listen_interval = atoi(pos);
 	} else if (os_strcmp(buf, "disable_pmksa_caching") == 0) {
@@ -5064,7 +5043,7 @@ static int hostapd_config_fill(struct hostapd_config *conf,
 /* Validate country, operating class, channel configuration */
 int hostapd_config_s1g_val(struct hostapd_config *conf)
 {
-	int op_class_idx;
+	int s1g_op_class;
 	int channel = 0;
 	int chan_width;
 	int prim_chwidth = 0;
@@ -5077,32 +5056,33 @@ int hostapd_config_s1g_val(struct hostapd_config *conf)
 
 	if (conf->acs) {
 		/* validate op class, country */
-		op_class_idx = morse_s1g_verify_op_class_country(
+		s1g_op_class = morse_s1g_verify_op_class_country(
 				conf->op_class, conf->country, conf->s1g_prim_1mhz_chan_index);
 
 		wpa_printf(MSG_DEBUG, "s1g oper class: %d, validated: %d",
-				conf->op_class, op_class_idx);
+				conf->op_class, s1g_op_class);
 
-		if (op_class_idx < 0) {
+		if (s1g_op_class < 0) {
 			wpa_printf(MSG_ERROR,
 				"Invalid 802.11ah S1G config of oper class and country code");
 			errors++;
 		}
 
 	} else {
-		op_class_idx = morse_s1g_verify_op_class_country_channel(conf->op_class,
+		s1g_op_class = morse_s1g_verify_op_class_country_channel(conf->op_class,
 				conf->country, conf->channel, conf->s1g_prim_1mhz_chan_index);
 
 		wpa_printf(MSG_DEBUG, "s1g oper class: %d, validated: %d",
-				conf->op_class, op_class_idx);
+				conf->op_class, s1g_op_class);
 		wpa_printf(MSG_DEBUG, "s1g channel %u", conf->channel);
 
-		if (op_class_idx < 0) {
+		if (s1g_op_class < 0) {
 			wpa_printf(MSG_ERROR,
 				"Invalid s1g config of oper class, country code and channel");
 			errors++;
 		}
 
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 		/* Update the channel from s1g to ht */
 		channel = morse_s1g_chan_to_ht_chan(conf->channel);
 		wpa_printf(MSG_INFO, "s1g mapped ht channel %u", channel);
@@ -5111,14 +5091,16 @@ int hostapd_config_s1g_val(struct hostapd_config *conf)
 			wpa_printf(MSG_ERROR, "S1G to ht channel mapping failed");
 			errors++;
 		}
+#endif
 	}
 
 	/* Update the operating class to S1G regional specific */
-	conf->s1g_op_class = (u8)op_class_idx;
+	conf->s1g_op_class = (u8)s1g_op_class;
 
 	/* Reset internal op_class to not trigger other actions */
 	conf->op_class = 0;
 
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	/* Enable 80211n mode */
 	conf->ieee80211n = 1;
 
@@ -5177,6 +5159,7 @@ int hostapd_config_s1g_val(struct hostapd_config *conf)
 		errors++;
 		break;
 	}
+#endif
 
 	/* Validate S1G primary channel width */
 	switch (conf->s1g_prim_chwidth) {
@@ -5198,10 +5181,12 @@ int hostapd_config_s1g_val(struct hostapd_config *conf)
 		errors++;
 	}
 
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	if (!conf->acs) {
 		conf->channel = morse_ht_center_chan_to_ht_chan(conf, channel);
 		wpa_printf(MSG_DEBUG, "ht channel set as %u", conf->channel);
 	}
+#endif
 
 	/* Maintain a backup of country code to be used later for ECSA and country IEs */
 	os_memcpy(conf->op_country, conf->country, 2);

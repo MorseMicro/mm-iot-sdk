@@ -1078,6 +1078,18 @@ void mmosal_impl_assert(void);
  */
 bool mmosal_extract_failure_info(struct mmosal_failure_info *buf, uint32_t *failure_count);
 #endif
+
+/**
+ * Print stored failure information when in a fault handler.
+ *
+ * Generally intended for use when @c HALT_ON_ASSERT is defined, so the failure information is
+ * displayed prior to halting.
+ *
+ * Does not consume the failure information from the preserved log entries.
+ *
+ * Interrupts must be disabled.
+ */
+void mmosal_print_failure_info_from_fault(void);
 /** @} */
 
 /**

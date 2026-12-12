@@ -138,15 +138,15 @@ static void iperf_udp_server_handle_final_packet(struct iperf_server_state_udp *
     }
 
     struct iperf_udp_server_report report;
+    uint16_t hdr_len = iperf_udp_header_len(server_state->args.version);
 
-    report_pbuf =
-        pbuf_alloc(PBUF_TRANSPORT, sizeof(report) + sizeof(struct iperf_udp_header), PBUF_RAM);
+    report_pbuf = pbuf_alloc(PBUF_TRANSPORT, hdr_len + sizeof(report), PBUF_RAM);
     if (report_pbuf == NULL)
     {
         LWIP_DEBUGF(LWIP_DBG_LEVEL_WARNING, ("Pbuf alloc failure.\n"));
         goto report_cleanup;
     }
-    err_t err = pbuf_copy_partial_pbuf(report_pbuf, p, sizeof(struct iperf_udp_header), 0);
+    err_t err = pbuf_copy_partial_pbuf(report_pbuf, p, hdr_len, 0);
     if (err != ERR_OK)
     {
         LWIP_DEBUGF(LWIP_DBG_LEVEL_WARNING, ("Failed to retrieve header.\n"));
@@ -155,7 +155,7 @@ static void iperf_udp_server_handle_final_packet(struct iperf_server_state_udp *
 
     iperf_populate_udp_server_report(&server_state->base, &report);
 
-    err = pbuf_take_at(report_pbuf, &report, sizeof(report), sizeof(struct iperf_udp_header));
+    err = pbuf_take_at(report_pbuf, &report, sizeof(report), hdr_len);
 
     if (err != ERR_OK)
     {
@@ -187,16 +187,17 @@ static void iperf_udp_server_recv(void *arg,
     LWIP_ASSERT("NULL packet", p != NULL);
 
     struct iperf_udp_header hdr = { 0 };
+    uint16_t hdr_len = iperf_udp_header_len(server_state->args.version);
 
-    uint16_t copy_len = pbuf_copy_partial(p, &hdr, sizeof(hdr), 0);
-    if (copy_len != sizeof(hdr))
+    uint16_t copy_len = pbuf_copy_partial(p, &hdr, hdr_len, 0);
+    if (copy_len != hdr_len)
     {
         LWIP_DEBUGF(LWIP_DBG_LEVEL_WARNING, ("Dropping too short packet\n"));
         goto cleanup;
     }
 
     struct iperf_settings settings = { 0 };
-    copy_len = pbuf_copy_partial(p, &settings, sizeof(settings), sizeof(hdr));
+    copy_len = pbuf_copy_partial(p, &settings, sizeof(settings), hdr_len);
     if (copy_len != sizeof(settings))
     {
         LWIP_DEBUGF(LWIP_DBG_LEVEL_WARNING, ("Dropping too short packet\n"));
@@ -305,18 +306,16 @@ bool iperf_udp_server_stop(mmiperf_handle_t handle)
     if (server_state->session.next_packet_id >= 0 &&
         !ip_addr_ismulticast(&(server_state->args.local_addr)))
     {
+        uint16_t hdr_len = iperf_udp_header_len(server_state->args.version);
         struct pbuf *report_pbuf =
-            pbuf_alloc(PBUF_TRANSPORT,
-                       sizeof(struct iperf_udp_server_report) + sizeof(struct iperf_udp_header),
-                       PBUF_RAM);
+            pbuf_alloc(PBUF_TRANSPORT, hdr_len + sizeof(struct iperf_udp_server_report), PBUF_RAM);
         if (report_pbuf != NULL)
         {
-            struct iperf_udp_header hdr = { 0 };
             struct iperf_udp_server_report report;
 
             iperf_populate_udp_server_report(&server_state->base, &report);
-            memcpy(report_pbuf->payload, &hdr, sizeof(hdr));
-            memcpy((uint8_t *)report_pbuf->payload + sizeof(hdr), &report, sizeof(report));
+            memset(report_pbuf->payload, 0, hdr_len);
+            memcpy((uint8_t *)report_pbuf->payload + hdr_len, &report, sizeof(report));
 
             udp_sendto(server_state->pcb,
                        report_pbuf,

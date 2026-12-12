@@ -1,11 +1,19 @@
 <map id="cplusplus_demo.cpp" name="cplusplus_demo.cpp">
-<area shape="rect" id="node1" title="Morse Micro C++ example application." alt="" coords="156,5,311,32"/>
-<area shape="rect" id="node2" title=" " alt="" coords="140,80,220,107"/>
-<area shape="rect" id="node3" href="$mmosal_8h_source.html" title=" " alt="" coords="245,80,331,107"/>
-<area shape="rect" id="node4" title=" " alt="" coords="5,155,88,181"/>
-<area shape="rect" id="node5" title=" " alt="" coords="113,155,183,181"/>
-<area shape="rect" id="node6" title=" " alt="" coords="208,155,275,181"/>
-<area shape="rect" id="node7" title=" " alt="" coords="299,155,370,181"/>
-<area shape="rect" id="node8" title=" " alt="" coords="394,155,465,181"/>
-<area shape="rect" id="node9" title=" " alt="" coords="489,155,575,181"/>
+<area shape="rect" id="Node000001" title="Morse Micro C++ example application." alt="" coords="156,5,311,31"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="140,79,220,104"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="227,33,199,69,195,66,222,29"/>
+<area shape="rect" id="Node000003" href="$mmosal_8h_source.html" title=" " alt="" coords="245,79,331,104"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="244,29,273,66,269,69,240,33"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,152,88,177"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="250,107,100,151,98,145,248,101"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="113,152,183,177"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="267,106,184,148,182,143,264,102"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="208,152,275,177"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="283,106,259,142,254,139,278,103"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="299,152,370,177"/>
+<area shape="poly" id="edge6_Node000003_Node000007" title=" " alt="" coords="298,103,322,139,317,142,293,106"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="394,152,465,177"/>
+<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="312,102,395,143,393,148,310,106"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="489,152,575,177"/>
+<area shape="poly" id="edge8_Node000003_Node000009" title=" " alt="" coords="328,101,480,146,479,151,326,107"/>
 </map>

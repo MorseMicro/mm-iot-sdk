@@ -1987,6 +1987,9 @@ enum mmwlan_status mmwlan_dpp_get_uri(char *uri_buf, size_t buf_len);
 /** Maximum limit of connected stations */
 #define MMWLAN_AP_MAX_STAS_LIMIT (20)
 
+/** Maximum BSS color value */
+#define MMWLAN_MAX_BSS_COLOR (7)
+
 /**
  * Enumeration of STA states.
  *
@@ -2093,9 +2096,8 @@ struct mmwlan_ap_args
     /**
      * Operating Class to use (S1G or Global).
      *
-     * The combination of this field and @c s1g_chan_num will be used
-     * to look up the appropriate entry in the channel list, which must have been previously
-     * provided using @ref mmwlan_set_channel_list().
+     * If non-zero, the channel given by @c s1g_chan_num must match this operating class. If set
+     * to 0, the operating class will be inferred from the selected channel.
      *
      * @note When the STA interface is already active, this must match the STA current
      *       operating class. Set both this and @c s1g_chan_num to 0 to auto-config
@@ -2106,15 +2108,21 @@ struct mmwlan_ap_args
     /**
      * S1G channel number of the channel to use.
      *
-     * The combination of this field and @c op_class will be used
-     * to look up the appropriate entry in the channel list, which must have been previously
-     * provided using @ref mmwlan_set_channel_list().
+     * Used to look up the channel in the channel list, which must have been previously
+     * provided using @ref mmwlan_set_channel_list(). If @c op_class or @c op_bw_mhz are
+     * non-zero, they must also match the channel.
      *
      * @note When the STA interface is already active, this must match the STA current
      *       S1G channel number. Set both this and @c op_class to 0 to auto-config from the
      *       STA. See the note on @c op_class for details.
      */
     uint16_t s1g_chan_num;
+    /**
+     * Bandwidth of the operating channel in MHz. If non-zero, the channel given by
+     * @c s1g_chan_num must have this bandwidth. If set to 0, the bandwidth will be inferred from
+     * the selected channel.
+     */
+    uint8_t op_bw_mhz;
     /**
      * The Beacon period in units of TUs. A TU is equal to 1.024 ms.
      *
@@ -2171,6 +2179,19 @@ struct mmwlan_ap_args
      * @ref MMWLAN_UNAVAILABLE until active.
      */
     bool async_start;
+    /**
+     * BSS color of the AP. Must be in the range 0 to @ref MMWLAN_MAX_BSS_COLOR.
+     *
+     * The color is advertised in the S1G Capabilities element and included in frames
+     * transmitted by the AP.
+     */
+    uint8_t bss_color;
+    /**
+     * Whether to disable STA-STA bridging between stations connected to the AP.
+     *
+     * If false, associated stations will be able to communicate with each other through the AP.
+     */
+    bool client_isolation;
 };
 
 /**
@@ -2190,6 +2211,7 @@ struct mmwlan_ap_args
         .sae_owe_ec_groups = { 0 },      \
         .op_class = 0,                   \
         .s1g_chan_num = 0,               \
+        .op_bw_mhz = 0,                  \
         .beacon_interval_tus = 0,        \
         .dtim_period = 0,                \
         .pri_bw_mhz = 0,                 \
@@ -2198,6 +2220,8 @@ struct mmwlan_ap_args
         .sta_status_cb_arg = NULL,       \
         .max_stas = 0,                   \
         .async_start = false,            \
+        .bss_color = 0,                  \
+        .client_isolation = false,       \
     }
 
 /**

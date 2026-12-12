@@ -7,6 +7,7 @@
 #include "umac_supp_shim_private.h"
 #include "umac/ap/umac_ap.h"
 #include "umac/interface/umac_interface.h"
+#include "umac/ies/morse_ie.h"
 
 #define AUTOSCAN_CONFIG_MAXLEN (32)
 
@@ -293,6 +294,26 @@ const struct mmwlan_supp_config_entry mmwlan_wpa_config_dpp = {
 };
 
 #if !(defined(MMWLAN_AP_DISABLED) && MMWLAN_AP_DISABLED)
+static bool config_populate_ap_assocresp_elements(struct wpa_config *config,
+                                                  struct umac_data *umacd)
+{
+    const uint32_t ie_len = sizeof(struct dot11_ie_morse_info);
+
+    wpabuf_free(config->ap_assocresp_elements);
+    config->ap_assocresp_elements = wpabuf_alloc(ie_len);
+    if (config->ap_assocresp_elements == NULL)
+    {
+        MMLOG_ERR("Failed to allocate AP assoc response elements\n");
+        return false;
+    }
+
+    uint8_t *ie = (uint8_t *)wpabuf_put(config->ap_assocresp_elements, ie_len);
+    struct consbuf ie_buf = CONSBUF_INIT_WITH_BUF(ie, ie_len);
+    ie_morse_info_build(umacd, &ie_buf);
+
+    return true;
+}
+
 static bool wpa_config_read_ap(struct wpa_config *config, bool ro)
 {
     struct umac_data *umacd = umac_data_get_umacd();
@@ -350,6 +371,12 @@ static bool wpa_config_read_ap(struct wpa_config *config, bool ro)
 
     config->beacon_int = args->beacon_interval_tus;
     config->dtim_period = args->dtim_period;
+
+    for (int ac = 0; ac < WMM_AC_NUM; ac++)
+    {
+        config->wmm_ac_params[ac].txop_limit = MORSE_DEFAULT_TXOP_MAX_US / 32;
+    }
+
     MMLOG_INF("Configured AP arguments:\n");
     MMLOG_INF("    Op Class (global): %u\n", config->op_class);
     MMLOG_INF("    Beacon interval:   %u TUs\n", config->beacon_int);
@@ -381,7 +408,8 @@ static bool wpa_config_read_ap(struct wpa_config *config, bool ro)
     {
         return false;
     }
-    return true;
+
+    return config_populate_ap_assocresp_elements(config, umacd);
 }
 
 const struct mmwlan_supp_config_entry mmwlan_wpa_config_ap = {

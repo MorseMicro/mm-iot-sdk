@@ -27,6 +27,10 @@ struct dpp_connection {
 	struct dpp_global *global;
 	struct dpp_pkex *pkex;
 	struct dpp_authentication *auth;
+	/* Session outcome log for the gap between dpp_pkex_finish() freeing
+	 * the PKEX exchange and the authentication it hands over to being
+	 * created. See dpp_session.h. */
+	struct dpp_session sess;
 	void *msg_ctx;
 	void *cb_ctx;
 	int (*process_conf_obj)(void *ctx, struct dpp_authentication *auth);
@@ -118,8 +122,16 @@ static void dpp_connection_free(struct dpp_connection *conn)
 #endif /* CONFIG_DPP3 */
 	wpabuf_free(conn->msg);
 	wpabuf_free(conn->msg_out);
+	if (conn->auth)
+		dpp_session_end(conn->msg_ctx, &conn->auth->sess,
+				dpp_session_stall_reason(&conn->auth->sess));
 	dpp_auth_deinit(conn->auth);
+	if (conn->pkex)
+		dpp_session_end(conn->msg_ctx, &conn->pkex->sess,
+				dpp_session_stall_reason(&conn->pkex->sess));
 	dpp_pkex_free(conn->pkex);
+	dpp_session_end(conn->msg_ctx, &conn->sess,
+			dpp_session_stall_reason(&conn->sess));
 	os_free(conn->name);
 	os_free(conn->mud_url);
 	os_free(conn->extra_conf_req_name);
@@ -267,7 +279,7 @@ static int dpp_tcp_send(struct dpp_connection *conn)
 		   wpabuf_head_u8(conn->msg_out) + conn->msg_out_pos,
 		   wpabuf_len(conn->msg_out) - conn->msg_out_pos, 0);
 	if (res < 0) {
-		wpa_printf(MSG_DEBUG, "DPP: Failed to send buffer: %s",
+		wpa_printf(MSG_INFO, "DPP: Failed to send buffer: %s",
 			   strerror(errno));
 		dpp_connection_remove(conn);
 		return -1;
@@ -352,7 +364,7 @@ static void dpp_controller_start_gas_client(struct dpp_connection *conn)
 					conn->extra_conf_req_name,
 					conn->extra_conf_req_value);
 	if (!buf) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No configuration request data available");
 		return;
 	}
@@ -439,7 +451,7 @@ static void dpp_relay_conn_timeout(void *eloop_ctx, void *timeout_ctx)
 {
 	struct dpp_connection *conn = eloop_ctx;
 
-	wpa_printf(MSG_DEBUG,
+	wpa_printf(MSG_INFO,
 		   "DPP: Timeout while waiting for relayed connection to complete");
 	dpp_connection_remove(conn);
 }
@@ -455,7 +467,7 @@ dpp_relay_new_conn(struct dpp_relay_controller *ctrl, const u8 *src,
 	char txt[100];
 
 	if (dl_list_len(&ctrl->conn) >= 15) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Too many ongoing Relay connections to the Controller - cannot start a new one");
 		return NULL;
 	}
@@ -482,14 +494,14 @@ dpp_relay_new_conn(struct dpp_relay_controller *ctrl, const u8 *src,
 		   conn->sock, hostapd_ip_txt(&ctrl->ipaddr, txt, sizeof(txt)));
 
 	if (fcntl(conn->sock, F_SETFL, O_NONBLOCK) != 0) {
-		wpa_printf(MSG_DEBUG, "DPP: fnctl(O_NONBLOCK) failed: %s",
+		wpa_printf(MSG_INFO, "DPP: fnctl(O_NONBLOCK) failed: %s",
 			   strerror(errno));
 		goto fail;
 	}
 
 	if (connect(conn->sock, (struct sockaddr *) &addr, addrlen) < 0) {
 		if (errno != EINPROGRESS) {
-			wpa_printf(MSG_DEBUG, "DPP: Failed to connect: %s",
+			wpa_printf(MSG_INFO, "DPP: Failed to connect: %s",
 				   strerror(errno));
 			goto fail;
 		}
@@ -787,11 +799,15 @@ static int dpp_controller_rx_auth_req(struct dpp_connection *conn,
 	conn->auth = dpp_auth_req_rx(conn->ctrl->global, conn->msg_ctx,
 				     conn->ctrl->allowed_roles,
 				     conn->ctrl->qr_mutual,
-				     peer_bi, own_bi, -1, hdr, buf, len);
+				     peer_bi, own_bi, -1, 0, hdr, buf, len);
 	if (!conn->auth) {
-		wpa_printf(MSG_DEBUG, "DPP: No response generated");
+		wpa_printf(MSG_INFO, "DPP: No response generated");
 		return -1;
 	}
+	dpp_session_begin(conn->msg_ctx, &conn->auth->sess, DPP_METHOD_TCP,
+			  conn->auth->configurator ? DPP_ROLE_CONFIGURATOR :
+			  DPP_ROLE_ENROLLEE);
+	dpp_session_progress(&conn->auth->sess, DPP_STAGE_AUTH_REQ);
 
 	if (dpp_set_configurator(conn->auth,
 				 conn->ctrl->configurator_params) < 0)
@@ -820,7 +836,7 @@ static int dpp_controller_rx_auth_resp(struct dpp_connection *conn,
 				   "DPP: Start wait for full response");
 			return 0;
 		}
-		wpa_printf(MSG_DEBUG, "DPP: No confirm generated");
+		wpa_printf(MSG_INFO, "DPP: No confirm generated");
 		return -1;
 	}
 
@@ -839,7 +855,7 @@ static int dpp_controller_rx_auth_conf(struct dpp_connection *conn,
 	wpa_printf(MSG_DEBUG, "DPP: Authentication Confirmation");
 
 	if (!auth) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No DPP Authentication in progress - drop");
 		return -1;
 	}
@@ -884,7 +900,7 @@ static int dpp_controller_rx_conf_result(struct dpp_connection *conn,
 	wpa_printf(MSG_DEBUG, "DPP: Configuration Result");
 
 	if (!auth || !auth->waiting_conf_result) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No DPP Configuration waiting for result - drop");
 		return -1;
 	}
@@ -904,11 +920,14 @@ static int dpp_controller_rx_conf_result(struct dpp_connection *conn,
 			conn, NULL);
 		return 0;
 	}
-	if (status == DPP_STATUS_OK)
+	if (status == DPP_STATUS_OK) {
 		wpa_msg(msg_ctx, MSG_INFO, DPP_EVENT_CONF_SENT
 			"conf_resp_status=%d", auth->conf_resp_status);
-	else
+		dpp_session_end(msg_ctx, &auth->sess, DPP_RESULT_SUCCESS);
+	} else {
 		wpa_msg(msg_ctx, MSG_INFO, DPP_EVENT_CONF_FAILED);
+		dpp_session_end(msg_ctx, &auth->sess, DPP_RESULT_CONF_REJECTED);
+	}
 	return -1; /* to remove the completed connection */
 }
 
@@ -929,7 +948,7 @@ static int dpp_controller_rx_conn_status_result(struct dpp_connection *conn,
 	wpa_printf(MSG_DEBUG, "DPP: Connection Status Result");
 
 	if (!auth || !auth->waiting_conn_status_result) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No DPP Configuration waiting for connection status result - drop");
 		return -1;
 	}
@@ -941,6 +960,11 @@ static int dpp_controller_rx_conn_status_result(struct dpp_connection *conn,
 		status, wpa_ssid_txt(ssid, ssid_len),
 		channel_list ? channel_list : "N/A");
 	os_free(channel_list);
+	if (status == DPP_STATUS_OK)
+		dpp_session_end(conn->msg_ctx, &auth->sess, DPP_RESULT_SUCCESS);
+	else
+		dpp_session_end(conn->msg_ctx, &auth->sess,
+				DPP_RESULT_COULD_NOT_CONNECT);
 	return -1; /* to remove the completed connection */
 }
 
@@ -968,13 +992,13 @@ static int dpp_controller_rx_presence_announcement(struct dpp_connection *conn,
 		    r_bootstrap, r_bootstrap_len);
 	peer_bi = dpp_bootstrap_find_chirp(dpp, r_bootstrap);
 	if (!peer_bi) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No matching bootstrapping information found");
 		return -1;
 	}
 
 	if (conn->auth) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Ignore Presence Announcement during ongoing Authentication");
 		return 0;
 	}
@@ -988,6 +1012,8 @@ static int dpp_controller_rx_presence_announcement(struct dpp_connection *conn,
 		return -1;
 	}
 
+	dpp_session_begin(conn->msg_ctx, &auth->sess, DPP_METHOD_TCP,
+			  DPP_ROLE_CONFIGURATOR);
 	conn->auth = auth;
 	return dpp_tcp_send_msg(conn, conn->auth->req_msg);
 }
@@ -1005,7 +1031,7 @@ static int dpp_controller_rx_reconfig_announcement(struct dpp_connection *conn,
 	u16 group;
 
 	if (conn->auth) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Ignore Reconfig Announcement during ongoing Authentication");
 		return -1;
 	}
@@ -1023,7 +1049,7 @@ static int dpp_controller_rx_reconfig_announcement(struct dpp_connection *conn,
 		    csign_hash, csign_hash_len);
 	conf = dpp_configurator_find_kid(dpp, csign_hash);
 	if (!conf) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No matching Configurator information found");
 		return -1;
 	}
@@ -1050,6 +1076,8 @@ static int dpp_controller_rx_reconfig_announcement(struct dpp_connection *conn,
 		return -1;
 	}
 
+	dpp_session_begin(conn->msg_ctx, &auth->sess, DPP_METHOD_RECONFIG,
+			  DPP_ROLE_CONFIGURATOR);
 	conn->auth = auth;
 	return dpp_tcp_send_msg(conn, auth->reconfig_req_msg);
 }
@@ -1066,7 +1094,7 @@ static int dpp_controller_rx_reconfig_auth_resp(struct dpp_connection *conn,
 	wpa_printf(MSG_DEBUG, "DPP: Reconfig Authentication Response");
 
 	if (!auth || !auth->reconfig || !auth->configurator) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No DPP Reconfig Authentication in progress - drop");
 		return -1;
 	}
@@ -1096,13 +1124,13 @@ static int dpp_controller_rx_pkex_exchange_req(struct dpp_connection *conn,
 	 * values here */
 
 	if (!ctrl->pkex_code || !ctrl->pkex_bi) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No PKEX code configured - ignore request");
 		return 0;
 	}
 
 	if (conn->pkex || conn->auth) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Already in PKEX/Authentication session - ignore new PKEX request");
 		return 0;
 	}
@@ -1114,10 +1142,13 @@ static int dpp_controller_rx_pkex_exchange_req(struct dpp_connection *conn,
 					      os_strlen(ctrl->pkex_code),
 					      buf, len, true);
 	if (!conn->pkex) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Failed to process the request");
 		return -1;
 	}
+	dpp_session_begin(conn->msg_ctx, &conn->pkex->sess, DPP_METHOD_PKEX,
+			  DPP_ROLE_CONFIGURATOR);
+	dpp_session_progress(&conn->pkex->sess, DPP_STAGE_PKEX_EXCHANGE);
 
 	return dpp_tcp_send_msg(conn, conn->pkex->exchange_resp);
 }
@@ -1134,13 +1165,13 @@ static int dpp_controller_rx_pkex_exchange_resp(struct dpp_connection *conn,
 	wpa_printf(MSG_DEBUG, "DPP: PKEX Exchange Response");
 
 	if (!pkex || !pkex->initiator || pkex->exchange_done) {
-		wpa_printf(MSG_DEBUG, "DPP: No matching PKEX session");
+		wpa_printf(MSG_INFO, "DPP: No matching PKEX session");
 		return 0;
 	}
 
 	msg = dpp_pkex_rx_exchange_resp(pkex, NULL, buf, len);
 	if (!msg) {
-		wpa_printf(MSG_DEBUG, "DPP: Failed to process the response");
+		wpa_printf(MSG_INFO, "DPP: Failed to process the response");
 		return -1;
 	}
 
@@ -1163,13 +1194,13 @@ static int dpp_controller_rx_pkex_commit_reveal_req(struct dpp_connection *conn,
 	wpa_printf(MSG_DEBUG, "DPP: PKEX Commit-Reveal Request");
 
 	if (!pkex || pkex->initiator || !pkex->exchange_done) {
-		wpa_printf(MSG_DEBUG, "DPP: No matching PKEX session");
+		wpa_printf(MSG_INFO, "DPP: No matching PKEX session");
 		return 0;
 	}
 
 	msg = dpp_pkex_rx_commit_reveal_req(pkex, hdr, buf, len);
 	if (!msg) {
-		wpa_printf(MSG_DEBUG, "DPP: Failed to process the request");
+		wpa_printf(MSG_INFO, "DPP: Failed to process the request");
 		return -1;
 	}
 
@@ -1178,7 +1209,9 @@ static int dpp_controller_rx_pkex_commit_reveal_req(struct dpp_connection *conn,
 	wpabuf_free(msg);
 	if (res < 0)
 		return res;
-	bi = dpp_pkex_finish(conn->global, pkex, NULL, 0);
+	dpp_session_adopt(conn->msg_ctx, &conn->sess, &pkex->sess,
+			  conn->mac_addr);
+	bi = dpp_pkex_finish(conn->global, pkex, NULL, 0, 0);
 	if (!bi)
 		return -1;
 	conn->pkex = NULL;
@@ -1198,17 +1231,19 @@ dpp_controller_rx_pkex_commit_reveal_resp(struct dpp_connection *conn,
 	wpa_printf(MSG_DEBUG, "DPP: PKEX Commit-Reveal Response");
 
 	if (!pkex || !pkex->initiator || !pkex->exchange_done) {
-		wpa_printf(MSG_DEBUG, "DPP: No matching PKEX session");
+		wpa_printf(MSG_INFO, "DPP: No matching PKEX session");
 		return 0;
 	}
 
 	res = dpp_pkex_rx_commit_reveal_resp(pkex, hdr, buf, len);
 	if (res < 0) {
-		wpa_printf(MSG_DEBUG, "DPP: Failed to process the response");
+		wpa_printf(MSG_INFO, "DPP: Failed to process the response");
 		return res;
 	}
 
-	bi = dpp_pkex_finish(conn->global, pkex, NULL, 0);
+	dpp_session_adopt(conn->msg_ctx, &conn->sess, &pkex->sess,
+			  conn->mac_addr);
+	bi = dpp_pkex_finish(conn->global, pkex, NULL, 0, 0);
 	if (!bi)
 		return -1;
 	conn->pkex = NULL;
@@ -1232,12 +1267,12 @@ static int dpp_controller_rx_action(struct dpp_connection *conn, const u8 *msg,
 	if (end - pos < DPP_HDR_LEN ||
 	    WPA_GET_BE24(pos) != OUI_WFA ||
 	    pos[3] != DPP_OUI_TYPE) {
-		wpa_printf(MSG_DEBUG, "DPP: Unrecognized header");
+		wpa_printf(MSG_INFO, "DPP: Unrecognized header");
 		return -1;
 	}
 
 	if (pos[4] != 1) {
-		wpa_printf(MSG_DEBUG, "DPP: Unsupported Crypto Suite %u",
+		wpa_printf(MSG_INFO, "DPP: Unsupported Crypto Suite %u",
 			   pos[4]);
 		return -1;
 	}
@@ -1279,7 +1314,7 @@ static int dpp_controller_rx_action(struct dpp_connection *conn, const u8 *msg,
 		return dpp_controller_rx_reconfig_auth_resp(conn, msg, pos,
 							    end - pos);
 	case DPP_PA_PKEX_V1_EXCHANGE_REQ:
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Ignore PKEXv1 Exchange Request - not supported over TCP");
 		return -1;
 	case DPP_PA_PKEX_EXCHANGE_REQ:
@@ -1296,7 +1331,7 @@ static int dpp_controller_rx_action(struct dpp_connection *conn, const u8 *msg,
 								 end - pos);
 	default:
 		/* TODO: missing messages types */
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Unsupported frame subtype %d", type);
 		return -1;
 	}
@@ -1398,7 +1433,7 @@ static int dpp_controller_rx_gas_req(struct dpp_connection *conn, const u8 *msg,
 
 	if (!auth || (!conn->ctrl && !auth->configurator) ||
 	    (!auth->auth_success && !auth->reconfig_success)) {
-		wpa_printf(MSG_DEBUG, "DPP: No matching exchange in progress");
+		wpa_printf(MSG_INFO, "DPP: No matching exchange in progress");
 		return -1;
 	}
 
@@ -1505,13 +1540,13 @@ static int dpp_controller_rx_gas_comeback_req(struct dpp_connection *conn,
 	if (!auth || (!conn->ctrl && !auth->configurator) ||
 	    (!auth->auth_success && !auth->reconfig_success) ||
 	    !conn->gas_comeback_in_progress) {
-		wpa_printf(MSG_DEBUG, "DPP: No matching exchange in progress");
+		wpa_printf(MSG_INFO, "DPP: No matching exchange in progress");
 		return -1;
 	}
 
 	dialog_token = msg[0];
 	if (dialog_token != conn->gas_dialog_token) {
-		wpa_printf(MSG_DEBUG, "DPP: Dialog token mismatch (%u != %u)",
+		wpa_printf(MSG_INFO, "DPP: Dialog token mismatch (%u != %u)",
 			   dialog_token, conn->gas_dialog_token);
 		return -1;
 	}
@@ -1595,7 +1630,7 @@ static int dpp_tcp_rx_gas_resp(struct dpp_connection *conn, struct wpabuf *resp)
 	}
 #endif /* CONFIG_DPP3 */
 	if (res < 0) {
-		wpa_printf(MSG_DEBUG, "DPP: Configuration attempt failed");
+		wpa_printf(MSG_INFO, "DPP: Configuration attempt failed");
 		return -1;
 	}
 
@@ -1668,7 +1703,7 @@ static int dpp_rx_gas_resp(struct dpp_connection *conn, const u8 *msg,
 	dialog_token = *pos++;
 	status = WPA_GET_LE16(pos);
 	if (status != WLAN_STATUS_SUCCESS) {
-		wpa_printf(MSG_DEBUG, "DPP: Unexpected Status Code %u", status);
+		wpa_printf(MSG_INFO, "DPP: Unexpected Status Code %u", status);
 		return -1;
 	}
 	pos += 2;
@@ -1724,7 +1759,7 @@ static int dpp_rx_gas_resp(struct dpp_connection *conn, const u8 *msg,
 		return dpp_tcp_rx_gas_resp(conn, buf);
 
 	if (!conn->relay) {
-		wpa_printf(MSG_DEBUG, "DPP: No matching exchange in progress");
+		wpa_printf(MSG_INFO, "DPP: No matching exchange in progress");
 		wpabuf_free(buf);
 		return -1;
 	}
@@ -1751,7 +1786,7 @@ static void dpp_controller_rx(int sd, void *eloop_ctx, void *sock_ctx)
 		res = recv(sd, &conn->msg_len[conn->msg_len_octets],
 			   4 - conn->msg_len_octets, 0);
 		if (res < 0) {
-			wpa_printf(MSG_DEBUG, "DPP: recv failed: %s",
+			wpa_printf(MSG_INFO, "DPP: recv failed: %s",
 				   strerror(errno));
 			dpp_connection_remove(conn);
 			return;
@@ -1787,7 +1822,7 @@ static void dpp_controller_rx(int sd, void *eloop_ctx, void *sock_ctx)
 	}
 
 	if (!conn->msg) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No buffer available for receiving the message");
 		dpp_connection_remove(conn);
 		return;
@@ -1798,7 +1833,7 @@ static void dpp_controller_rx(int sd, void *eloop_ctx, void *sock_ctx)
 
 	res = recv(sd, wpabuf_put(conn->msg, 0), wpabuf_tailroom(conn->msg), 0);
 	if (res < 0) {
-		wpa_printf(MSG_DEBUG, "DPP: recv failed: %s", strerror(errno));
+		wpa_printf(MSG_INFO, "DPP: recv failed: %s", strerror(errno));
 		dpp_connection_remove(conn);
 		return;
 	}
@@ -1849,7 +1884,7 @@ static void dpp_controller_rx(int sd, void *eloop_ctx, void *sock_ctx)
 			dpp_connection_remove(conn);
 		break;
 	default:
-		wpa_printf(MSG_DEBUG, "DPP: Ignore unsupported message type %u",
+		wpa_printf(MSG_INFO, "DPP: Ignore unsupported message type %u",
 			   *pos);
 		break;
 	}
@@ -1868,7 +1903,7 @@ static void dpp_controller_tcp_cb(int sd, void *eloop_ctx, void *sock_ctx)
 
 	fd = accept(ctrl->sock, (struct sockaddr *) &addr, &addr_len);
 	if (fd < 0) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Failed to accept new connection: %s",
 			   strerror(errno));
 		return;
@@ -1890,7 +1925,7 @@ static void dpp_controller_tcp_cb(int sd, void *eloop_ctx, void *sock_ctx)
 	conn->netrole = ctrl->netrole;
 
 	if (fcntl(conn->sock, F_SETFL, O_NONBLOCK) != 0) {
-		wpa_printf(MSG_DEBUG, "DPP: fnctl(O_NONBLOCK) failed: %s",
+		wpa_printf(MSG_INFO, "DPP: fnctl(O_NONBLOCK) failed: %s",
 			   strerror(errno));
 		goto fail;
 	}
@@ -1947,14 +1982,14 @@ int dpp_tcp_pkex_init(struct dpp_global *dpp, struct dpp_pkex *pkex,
 		goto fail;
 
 	if (fcntl(conn->sock, F_SETFL, O_NONBLOCK) != 0) {
-		wpa_printf(MSG_DEBUG, "DPP: fnctl(O_NONBLOCK) failed: %s",
+		wpa_printf(MSG_INFO, "DPP: fnctl(O_NONBLOCK) failed: %s",
 			   strerror(errno));
 		goto fail;
 	}
 
 	if (connect(conn->sock, (struct sockaddr *) &saddr, addrlen) < 0) {
 		if (errno != EINPROGRESS) {
-			wpa_printf(MSG_DEBUG, "DPP: Failed to connect: %s",
+			wpa_printf(MSG_INFO, "DPP: Failed to connect: %s",
 				   strerror(errno));
 			goto fail;
 		}
@@ -2055,14 +2090,14 @@ int dpp_tcp_init(struct dpp_global *dpp, struct dpp_authentication *auth,
 		goto fail;
 
 	if (fcntl(conn->sock, F_SETFL, O_NONBLOCK) != 0) {
-		wpa_printf(MSG_DEBUG, "DPP: fnctl(O_NONBLOCK) failed: %s",
+		wpa_printf(MSG_INFO, "DPP: fnctl(O_NONBLOCK) failed: %s",
 			   strerror(errno));
 		goto fail;
 	}
 
 	if (connect(conn->sock, (struct sockaddr *) &saddr, addrlen) < 0) {
 		if (errno != EINPROGRESS) {
-			wpa_printf(MSG_DEBUG, "DPP: Failed to connect: %s",
+			wpa_printf(MSG_INFO, "DPP: Failed to connect: %s",
 				   strerror(errno));
 			goto fail;
 		}
@@ -2119,6 +2154,14 @@ int dpp_tcp_auth(struct dpp_global *dpp, void *_conn,
 	conn->netrole = netrole;
 	conn->auth = auth;
 
+	/* Continue the PKEX exchange that led here, or start a new session. */
+	if (!dpp_session_adopt(conn->msg_ctx, &auth->sess, &conn->sess,
+			       auth->peer_mac_addr))
+		dpp_session_begin(conn->msg_ctx, &auth->sess, DPP_METHOD_TCP,
+				  auth->configurator ? DPP_ROLE_CONFIGURATOR :
+				  DPP_ROLE_ENROLLEE);
+	dpp_session_progress(&auth->sess, DPP_STAGE_AUTH_REQ);
+
 	if (dpp_tcp_auth_start(conn, auth) < 0)
 		return -1;
 
@@ -2160,7 +2203,7 @@ int dpp_controller_start(struct dpp_global *dpp,
 
 	if (setsockopt(ctrl->sock, SOL_SOCKET, SO_REUSEADDR,
 		       &on, sizeof(on)) < 0) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: setsockopt(SO_REUSEADDR) failed: %s",
 			   strerror(errno));
 		/* try to continue anyway */
@@ -2430,7 +2473,7 @@ static void dpp_relay_tcp_cb(int sd, void *eloop_ctx, void *sock_ctx)
 
 	fd = accept(dpp->relay_sock, (struct sockaddr *) &addr, &addr_len);
 	if (fd < 0) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Failed to accept new connection: %s",
 			   strerror(errno));
 		return;
@@ -2466,13 +2509,13 @@ static void dpp_relay_tcp_cb(int sd, void *eloop_ctx, void *sock_ctx)
 		dpp->tmp_controller = ctrl;
 	}
 	if (!ctrl) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: No Controller found for that address");
 		goto fail;
 	}
 
 	if (dl_list_len(&ctrl->conn) >= 15) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: Too many ongoing Relay connections to the Controller - cannot start a new one");
 		goto fail;
 	}
@@ -2489,7 +2532,7 @@ static void dpp_relay_tcp_cb(int sd, void *eloop_ctx, void *sock_ctx)
 	conn->sock = fd;
 
 	if (fcntl(conn->sock, F_SETFL, O_NONBLOCK) != 0) {
-		wpa_printf(MSG_DEBUG, "DPP: fnctl(O_NONBLOCK) failed: %s",
+		wpa_printf(MSG_INFO, "DPP: fnctl(O_NONBLOCK) failed: %s",
 			   strerror(errno));
 		goto fail;
 	}
@@ -2532,7 +2575,7 @@ int dpp_relay_listen(struct dpp_global *dpp, int port,
 	}
 
 	if (setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) < 0) {
-		wpa_printf(MSG_DEBUG,
+		wpa_printf(MSG_INFO,
 			   "DPP: setsockopt(SO_REUSEADDR) failed: %s",
 			   strerror(errno));
 		/* try to continue anyway */

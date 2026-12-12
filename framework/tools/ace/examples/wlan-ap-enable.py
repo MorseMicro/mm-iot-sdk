@@ -56,11 +56,13 @@ def _main():
         S1G channel number to use for AP.
         Set to 0 to inherit from the active STA VIF if one exists.
     """)
-    parser.add_argument("--op_class", default=71,
+    parser.add_argument("--op_class", default=0,
                         help="""
-        Global operating class to use for AP.
-        Set to 0 to inherit from the active STA VIF if one exists.
+        Global operating class to use for AP. If 0, it is inferred from the channel.
+        Set this and halow_channel to 0 to inherit from the active STA VIF if one exists.
     """)
+    parser.add_argument("--op_bw_mhz", default=0,
+                        help="Operating channel bandwidth. If 0, it is inferred from the channel.")
     parser.add_argument("--halow_primary_bandwidth", default=2, help="Primary BW to use on AP")
     parser.add_argument("--halow_primary_channel_index", default="auto",
                         help="Primary channel index to use on AP")
@@ -68,6 +70,8 @@ def _main():
     parser.add_argument("--dtim_period", default=1, help="DTIM period to use for AP")
     parser.add_argument("--max_stas", default="4",
                         help="Maximum number of stations that can connect to the AP")
+    parser.add_argument("--client_isolation", action="store_true",
+                        help="Disable STA-STA bridging between stations connected to the AP")
 
     args = parser.parse_args()
 
@@ -104,11 +108,13 @@ def _main():
                sae_owe_ec_groups=sae_owe_ec_groups,
                op_class=args.op_class,
                s1g_chan_num=args.halow_channel,
+               op_bw_mhz=args.op_bw_mhz,
                beacon_interval_tus=args.beacon_int,
                dtim_period=args.dtim_period,
                pri_bw_mhz=args.halow_primary_bandwidth,
                pri_1mhz_chan_idx=pri_1mhz_chan_idx,
-               max_stas=args.max_stas)
+               max_stas=args.max_stas,
+               client_isolation=args.client_isolation)
     print("Enabled AP")
 
 

@@ -17,10 +17,6 @@
 #define CACHED_PAGES_MAX 32
 #define CACHED_PAGES_FIFO_LEN 32
 
-#define MAX_PAGESETS (2)
-
-#define PAGESET_TX_SKBQ_MAX 4
-
 extern const struct chip_if_ops morse_pageset_hw_ops;
 
 struct morse_page
@@ -62,13 +58,7 @@ struct morse_pageset
 {
     struct driver_data *driverd;
 
-    struct morse_skbq data_qs[PAGESET_TX_SKBQ_MAX];
-    struct morse_skbq beacon_q;
-    struct morse_skbq mgmt_q;
-    struct morse_skbq cmd_q;
     volatile atomic_ulong access_lock;
-
-    uint8_t flags;
 
     struct morse_pager *populated_pager;
     struct morse_pager *return_pager;
@@ -79,14 +69,9 @@ struct morse_pageset
 
 int morse_pageset_init(struct driver_data *driverd,
                        struct morse_pageset *pageset,
-                       uint8_t flags,
                        struct morse_pager *populated_pager,
                        struct morse_pager *return_pager);
 
 void morse_pageset_finish(struct morse_pageset *pageset);
-
-void morse_pagesets_stale_tx_work(struct driver_data *driverd);
-
-int morse_pagesets_get_tx_buffered_count(struct driver_data *driverd);
 
 void morse_pagesets_work(struct driver_data *driverd);

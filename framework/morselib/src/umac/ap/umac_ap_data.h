@@ -33,5 +33,6 @@ struct umac_ap_sta_data
 {
     enum morse_sta_state sta_state;
     bool asleep;
+    bool relay_capable;
     uint32_t last_active_ms;
 };

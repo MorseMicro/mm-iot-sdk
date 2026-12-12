@@ -1673,24 +1673,6 @@ static void phy_info_vht_capa(struct hostapd_hw_modes *mode,
 }
 
 
-static void phy_info_s1g_capa(struct hostapd_hw_modes *mode,
-			      struct nlattr *capability,
-			      struct nlattr *mcs_nss_set)
-{
-	if (capability && nla_len(capability) >= 10) {
-		u8 *capa;
-		capa = nla_data(capability);
-		os_memcpy(mode->s1g_capab, capa, 10);
-	}
-
-	if (mcs_nss_set && nla_len(mcs_nss_set) >= 5) {
-		u8 *mcs_nss;
-		mcs_nss = nla_data(mcs_nss_set);
-		os_memcpy(mode->s1g_mcs, mcs_nss, 5);
-	}
-}
-
-
 static int phy_info_edmg_capa(struct hostapd_hw_modes *mode,
 			      struct nlattr *bw_config,
 			      struct nlattr *channels)
@@ -1730,8 +1712,6 @@ static void phy_info_freq(struct hostapd_hw_modes *mode,
 
 	os_memset(chan, 0, sizeof(*chan));
 	chan->freq = nla_get_u32(tb_freq[NL80211_FREQUENCY_ATTR_FREQ]);
-	chan->freq_khz = MHZ_TO_KHZ(chan->freq) +
-		nla_get_u32(tb_freq[NL80211_FREQUENCY_ATTR_OFFSET]);
 	chan->flag = 0;
 	chan->allowed_bw = ~0;
 	chan->dfs_cac_ms = 0;
@@ -1767,25 +1747,6 @@ static void phy_info_freq(struct hostapd_hw_modes *mode,
 		chan->allowed_bw &= ~HOSTAPD_CHAN_WIDTH_160;
 	if (tb_freq[NL80211_FREQUENCY_ATTR_NO_320MHZ])
 		chan->allowed_bw &= ~HOSTAPD_CHAN_WIDTH_320;
-
-	/* The kernel treats S1G channel bandwidths different by marking them as
-	 * allowed instead of disallowed */
-	chan->allowed_bw &= ~(HOSTAPD_CHAN_WIDTH_1 |
-		HOSTAPD_CHAN_WIDTH_2 |
-		HOSTAPD_CHAN_WIDTH_4 |
-		HOSTAPD_CHAN_WIDTH_8 |
-		HOSTAPD_CHAN_WIDTH_16);
-
-	if (tb_freq[NL80211_FREQUENCY_ATTR_1MHZ])
-		chan->allowed_bw |= HOSTAPD_CHAN_WIDTH_1;
-	if (tb_freq[NL80211_FREQUENCY_ATTR_2MHZ])
-		chan->allowed_bw |= HOSTAPD_CHAN_WIDTH_2;
-	if (tb_freq[NL80211_FREQUENCY_ATTR_4MHZ])
-		chan->allowed_bw |= HOSTAPD_CHAN_WIDTH_4;
-	if (tb_freq[NL80211_FREQUENCY_ATTR_8MHZ])
-		chan->allowed_bw |= HOSTAPD_CHAN_WIDTH_8;
-	if (tb_freq[NL80211_FREQUENCY_ATTR_16MHZ])
-		chan->allowed_bw |= HOSTAPD_CHAN_WIDTH_16;
 
 	if (tb_freq[NL80211_FREQUENCY_ATTR_DFS_STATE]) {
 		enum nl80211_dfs_state state =
@@ -2152,8 +2113,6 @@ static int phy_info_band(struct phy_info_arg *phy_info, struct nlattr *nl_band)
 		mode->vht_mcs_set[4] = 0xff;
 		mode->vht_mcs_set[5] = 0xff;
 
-		mode->band = nl_band->nla_type;
-
 		*(phy_info->num_modes) += 1;
 		phy_info->last_mode = nl_band->nla_type;
 		phy_info->last_chan_idx = 0;
@@ -2169,8 +2128,6 @@ static int phy_info_band(struct phy_info_arg *phy_info, struct nlattr *nl_band)
 			 tb_band[NL80211_BAND_ATTR_HT_MCS_SET]);
 	phy_info_vht_capa(mode, tb_band[NL80211_BAND_ATTR_VHT_CAPA],
 			  tb_band[NL80211_BAND_ATTR_VHT_MCS_SET]);
-	phy_info_s1g_capa(mode, tb_band[NL80211_BAND_ATTR_S1G_CAPA],
-			  tb_band[NL80211_BAND_ATTR_S1G_MCS_NSS_SET]);
 	ret = phy_info_edmg_capa(mode,
 				 tb_band[NL80211_BAND_ATTR_EDMG_BW_CONFIG],
 				 tb_band[NL80211_BAND_ATTR_EDMG_CHANNELS]);
@@ -2241,10 +2198,7 @@ wpa_driver_nl80211_postprocess_modes(struct hostapd_hw_modes *modes,
 
 		modes[m].is_6ghz = false;
 
-		if (modes[m].channels[0].freq_khz < 1000000 &&
-			modes[m].channels[0].freq_khz > 0){
-			modes[m].mode = HOSTAPD_MODE_IEEE80211A;
-		} else if (modes[m].channels[0].freq < 2000) {
+		if (modes[m].channels[0].freq < 2000) {
 			modes[m].num_channels = 0;
 			continue;
 		} else if (modes[m].channels[0].freq < 4000) {
@@ -2349,7 +2303,7 @@ wpa_driver_nl80211_postprocess_modes(struct hostapd_hw_modes *modes,
 }
 
 
-#ifndef CONFIG_IEEE80211AH
+#ifndef CONFIG_MORSE_5GHZ_MAPPED
 static void nl80211_set_ht40_mode(struct hostapd_hw_modes *mode, int start,
 				  int end)
 {
@@ -2496,7 +2450,7 @@ static void nl80211_reg_rule_vht(struct nlattr *tb[],
 				     max_bw, flags);
 	}
 }
-#endif /* CONFIG_IEEE80211AH */
+#endif /* !CONFIG_MORSE_5GHZ_MAPPED */
 
 
 static void nl80211_set_6ghz_mode(struct hostapd_hw_modes *mode, int start,
@@ -2550,7 +2504,7 @@ static void nl80211_reg_rule_6ghz(struct nlattr *tb[],
 }
 
 
-#ifndef CONFIG_IEEE80211AH
+#ifndef CONFIG_MORSE_5GHZ_MAPPED
 static void nl80211_set_dfs_domain(enum nl80211_dfs_regions region,
 				   u8 *dfs_domain)
 {
@@ -2580,7 +2534,7 @@ static const char * dfs_domain_name(enum nl80211_dfs_regions region)
 		return "DFS-invalid";
 	}
 }
-#endif /* CONFIG_IEEE80211AH */
+#endif /* !CONFIG_MORSE_5GHZ_MAPPED */
 
 
 static int nl80211_get_reg(struct nl_msg *msg, void *arg)
@@ -2609,7 +2563,7 @@ static int nl80211_get_reg(struct nl_msg *msg, void *arg)
 		return NL_SKIP;
 	}
 
-#ifndef CONFIG_IEEE80211AH
+#ifndef CONFIG_MORSE_5GHZ_MAPPED
 	if (tb_msg[NL80211_ATTR_DFS_REGION]) {
 		enum nl80211_dfs_regions dfs_domain;
 		dfs_domain = nla_get_u8(tb_msg[NL80211_ATTR_DFS_REGION]);
@@ -2670,7 +2624,7 @@ static int nl80211_get_reg(struct nl_msg *msg, void *arg)
 			  nla_data(nl_rule), nla_len(nl_rule), reg_policy);
 		nl80211_reg_rule_vht(tb_rule, results);
 	}
-#endif /* CONFIG_IEEE80211AH */
+#endif /* !CONFIG_MORSE_5GHZ_MAPPED */
 
 	nla_for_each_nested(nl_rule, tb_msg[NL80211_ATTR_REG_RULES], rem_rule)
 	{
@@ -2704,7 +2658,7 @@ static int nl80211_set_regulatory_flags(struct wpa_driver_nl80211_data *drv,
 }
 
 
-#ifndef CONFIG_IEEE80211AH
+#ifndef CONFIG_MORSE_5GHZ_MAPPED
 static const char * modestr(enum hostapd_hw_mode mode)
 {
 	switch (mode) {
@@ -2722,15 +2676,9 @@ static const char * modestr(enum hostapd_hw_mode mode)
 }
 #endif
 
-#ifdef CONFIG_IEEE80211AH
-static void nl80211_dump_chan_list(struct wpa_driver_nl80211_data *drv,
-				   struct hostapd_hw_modes *modes,
-				   u16 num_modes, char *alpha2)
-#else
 static void nl80211_dump_chan_list(struct wpa_driver_nl80211_data *drv,
 				   struct hostapd_hw_modes *modes,
 				   u16 num_modes)
-#endif
 {
 	int i;
 
@@ -2746,7 +2694,7 @@ static void nl80211_dump_chan_list(struct wpa_driver_nl80211_data *drv,
 
 		for (j = 0; j < mode->num_channels; j++) {
 			struct hostapd_channel_data *chan = &mode->channels[j];
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 			res = os_snprintf(pos, end - pos, " %d%s%s%s",
 					  morse_ht_chan_to_s1g_chan(chan->chan),
 #else
@@ -2769,7 +2717,7 @@ static void nl80211_dump_chan_list(struct wpa_driver_nl80211_data *drv,
 		}
 
 		*pos = '\0';
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 		wpa_printf(MSG_DEBUG, "nl80211: Mode IEEE 802.11ah:%s", str);
 #else
 		wpa_printf(MSG_DEBUG, "nl80211: Mode IEEE %s:%s",
@@ -2829,11 +2777,7 @@ nl80211_get_hw_feature_data(void *priv, u16 *num_modes, u16 *flags,
 
 		modes = wpa_driver_nl80211_postprocess_modes(result.modes,
 							     num_modes);
-#if CONFIG_IEEE80211AH
-		nl80211_dump_chan_list(drv, modes, *num_modes, drv->alpha2);
-#else
 		nl80211_dump_chan_list(drv, modes, *num_modes);
-#endif
 		return modes;
 	}
 

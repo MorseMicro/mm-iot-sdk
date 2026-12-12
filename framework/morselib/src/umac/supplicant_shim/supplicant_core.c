@@ -573,25 +573,6 @@ void umac_supp_process_mgmt_frame(struct umac_data *umacd,
     }
 }
 
-void umac_supp_process_probe_req_frame(struct umac_data *umacd,
-                                       const uint8_t *frame,
-                                       uint32_t frame_len,
-                                       int16_t rssi_dbm)
-{
-    struct umac_supp_shim_data *data = umac_data_get_supp_shim(umacd);
-    union wpa_event_data wpa_event_data = { 0 };
-    const struct dot11_hdr *header = (const struct dot11_hdr *)frame;
-
-    wpa_event_data.rx_probe_req.sa = header->addr2;
-    wpa_event_data.rx_probe_req.da = header->addr1;
-    wpa_event_data.rx_probe_req.bssid = header->addr3;
-    wpa_event_data.rx_probe_req.ie = frame + sizeof(*header);
-    wpa_event_data.rx_probe_req.ie_len = frame_len - sizeof(*header);
-    wpa_event_data.rx_probe_req.ssi_signal = rssi_dbm;
-
-    umac_supp_event(data->ap_driver_ctx, EVENT_RX_PROBE_REQ, &wpa_event_data);
-}
-
 void umac_supp_notify_signal_change(struct umac_data *umacd, int16_t rssi, bool is_above_threshold)
 {
     struct umac_supp_shim_data *data = umac_data_get_supp_shim(umacd);

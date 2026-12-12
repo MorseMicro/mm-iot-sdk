@@ -226,6 +226,8 @@ static const char * hw_mode_str(enum hostapd_hw_mode mode)
 		return "a";
 	case HOSTAPD_MODE_IEEE80211AD:
 		return "ad";
+	case HOSTAPD_MODE_IEEE80211AH:
+		return "ah";
 	case HOSTAPD_MODE_IEEE80211ANY:
 		return "any";
 	case NUM_HOSTAPD_MODES:
@@ -806,7 +808,7 @@ int hostapd_ctrl_iface_status(struct hostapd_data *hapd, char *buf,
 	struct hostapd_config *iconf = hapd->iconf;
 	int len = 0, ret, j;
 	size_t i;
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	int ht_chan = morse_ht_chan_to_ht_chan_center(iface->conf, iface->conf->channel);
 	int s1g_freq = morse_s1g_op_class_ht_chan_to_s1g_freq(iface->conf->s1g_op_class, ht_chan);
 	int s1g_bw = morse_s1g_op_class_to_ch_width(iface->conf->s1g_op_class);
@@ -825,7 +827,7 @@ int hostapd_ctrl_iface_status(struct hostapd_data *hapd, char *buf,
 		return len;
 	len += ret;
 
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 
 	ret = os_snprintf(buf + len, buflen - len,
 			  "state=%s\n"

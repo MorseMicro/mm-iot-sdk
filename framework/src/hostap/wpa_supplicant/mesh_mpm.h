@@ -30,7 +30,7 @@ void mesh_mpm_action_rx(struct wpa_supplicant *wpa_s,
 void mesh_mpm_mgmt_rx(struct wpa_supplicant *wpa_s, struct rx_mgmt *rx_mgmt);
 
 #ifdef CONFIG_IEEE80211AH
-void mesh_mpm_kickout_peer(struct hostapd_data *hapd);
+void mesh_mpm_kickout_peer(struct wpa_supplicant *wpa_s);
 #endif /* CONFIG_IEEE80211AH */
 #else /* CONFIG_MESH */
 

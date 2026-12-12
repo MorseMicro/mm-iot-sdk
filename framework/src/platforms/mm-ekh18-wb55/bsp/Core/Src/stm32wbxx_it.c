@@ -130,6 +130,7 @@ void HardFault_Handler(void)
      * the MM chip to stop the transciever from ACKing frames as host cannot service traffic. */
     mmhal_wlan_assert_reset(true);
 #endif
+    mmosal_print_failure_info_from_fault();
   while (1)
   {
     MMPORT_BREAKPOINT();

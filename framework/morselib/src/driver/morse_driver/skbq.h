@@ -14,7 +14,6 @@
 struct morse_skbq
 {
     uint32_t pkt_seq;
-    uint16_t flags;
     struct spinlock lock;
     struct driver_data *driverd;
     struct mmpkt_list skbq;
@@ -37,10 +36,7 @@ int morse_skbq_tx_finish(struct morse_skbq *mq,
 
 struct mmpkt *morse_skbq_tx_pending(struct morse_skbq *mq);
 
-void morse_skbq_init(struct driver_data *driverd,
-                     bool from_chip,
-                     struct morse_skbq *mq,
-                     uint16_t flags);
+void morse_skbq_init(struct driver_data *driverd, struct morse_skbq *mq);
 
 void morse_skbq_finish(struct morse_skbq *mq);
 

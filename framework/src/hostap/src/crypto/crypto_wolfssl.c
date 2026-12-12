@@ -2751,6 +2751,7 @@ int crypto_ec_key_cmp(struct crypto_ec_key *key1, struct crypto_ec_key *key2)
 }
 
 
+#if !defined(CONFIG_NO_STDOUT_DEBUG)
 /* wolfSSL doesn't have a pretty print function for keys so just print out the
  * PEM of the private key. */
 void crypto_ec_key_debug_print(const struct crypto_ec_key *key,
@@ -2844,6 +2845,7 @@ void crypto_ec_point_debug_print(const struct crypto_ec *e,
 	wpa_hexdump(MSG_DEBUG, title, x, coord_size);
 	wpa_hexdump(MSG_DEBUG, title, y, coord_size);
 }
+#endif /* !CONFIG_NO_STDOUT_DEBUG */
 
 
 struct crypto_ec_key * crypto_ec_key_gen(int group)

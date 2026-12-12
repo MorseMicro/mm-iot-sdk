@@ -47,12 +47,6 @@ static void umac_datapath_process_rx_mgmt_frame_ap(struct umac_data *umacd,
         }
         else
         {
-            struct mmpkt *rxbuf = mmpkt_from_view(rxbufview);
-            const struct mmdrv_rx_metadata *rx_metadata = mmdrv_get_rx_metadata(rxbuf);
-            umac_supp_process_probe_req_frame(umacd,
-                                              mmpkt_get_data_end(rxbufview),
-                                              mmpkt_get_data_length(rxbufview),
-                                              rx_metadata->rssi);
             umac_ap_handle_probe_req(umacd, rxbufview);
         }
     }
@@ -83,6 +77,11 @@ static void umac_datapath_construct_80211_data_header_ap(struct umac_sta_data *s
     {
         mac_addr_copy(data_hdr->base.addr1, hdr_8023->dest_addr);
         mac_addr_copy(data_hdr->base.addr3, hdr_8023->src_addr);
+
+        if (umac_sta_data_get_queued_len(stad))
+        {
+            frame_control |= DOT11_MASK_FC_MORE_DATA;
+        }
     }
     else
     {
@@ -120,13 +119,14 @@ enum mmwlan_status umac_datapath_tx_mgmt_frame_ap(struct umac_data *umacd,
 
     uint32_t timeout_ms;
     uint16_t pause_mask;
-    int key_id = -1;
 
     struct umac_sta_data *stad = umac_ap_lookup_sta_by_addr(umacd, NULL);
     MMOSAL_DEV_ASSERT(stad != NULL);
     if (stad == NULL)
     {
         MMLOG_WRN("Failed to get common stad\n");
+        mmpkt_close(&txbufview);
+        mmpkt_release(txbuf);
         return MMWLAN_ERROR;
     }
 
@@ -135,14 +135,7 @@ enum mmwlan_status umac_datapath_tx_mgmt_frame_ap(struct umac_data *umacd,
     DOT11_SEQUENCE_CONTROL_SET_SEQUENCE_NUMBER(header->sequence_control,
                                                sta_data->tx_seq_num_spaces[seq_num_space]++);
 
-
     tx_metadata->flags = MMDRV_TX_FLAG_IMMEDIATE_REPORT;
-    if (key_id >= 0)
-    {
-        tx_metadata->flags |= MMDRV_TX_FLAG_HW_ENC;
-        tx_metadata->key_idx = key_id;
-    }
-
     tx_metadata->aid = umac_sta_data_get_aid(stad);
     uint16_t vif_id = umac_interface_get_vif_id(umacd, UMAC_INTERFACE_AP);
     if (vif_id == MMDRV_VIF_ID_INVALID)

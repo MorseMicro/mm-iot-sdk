@@ -1890,16 +1890,6 @@ struct wpa_config {
 	 */
 	enum wpas_rsn_overriding rsn_overriding;
 
-#ifdef CONFIG_MORSE_STANDBY_MODE
-	/**
-	 * standby_session_dir - Directory in which to store persistent session keys for Standby
-	 * mode
-	 *
-	 * When not set, Standby Mode is disabled.
-	 */
-	char *standby_session_dir;
-#endif
-
 #ifdef CONFIG_MORSE_KEEP_ALIVE_OFFLOAD
 	/**
 	 * vendor_keep_alive_offload - Attempt to offload null ipv4 keep alive generation

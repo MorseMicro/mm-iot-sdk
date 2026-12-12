@@ -65,11 +65,17 @@ void mmosal_log_failure_info(const struct mmosal_failure_info *info)
     memcpy(&preserved_failure_info.info[record_num], info, sizeof(*info));
 }
 
-#if !(defined(ENABLE_MANUAL_FAILURE_LOG_PROCESSING) && ENABLE_MANUAL_FAILURE_LOG_PROCESSING)
 typedef int (*mmosal_failure_log_fn_t)(const char *fmt, ...);
 
-static void mmosal_dump_failure_info(mmosal_failure_log_fn_t log_fn)
+static void mmosal_dump_failure_info_impl(mmosal_failure_log_fn_t log_fn)
 {
+    if (preserved_failure_info.magic != ASSERT_INFO_MAGIC)
+    {
+        preserved_failure_info.magic = ASSERT_INFO_MAGIC;
+        preserved_failure_info.failure_count = 0;
+        preserved_failure_info.displayed_failure_count = 0;
+        return;
+    }
     unsigned first_failure_num = preserved_failure_info.displayed_failure_count;
     unsigned new_failure_count =
         preserved_failure_info.failure_count - preserved_failure_info.displayed_failure_count;
@@ -100,7 +106,12 @@ static void mmosal_dump_failure_info(mmosal_failure_log_fn_t log_fn)
             log_fn("    0x%08lx\n", info->platform_info[ii]);
         }
     }
+}
 
+#if !(defined(ENABLE_MANUAL_FAILURE_LOG_PROCESSING) && ENABLE_MANUAL_FAILURE_LOG_PROCESSING)
+static void mmosal_dump_failure_info(void)
+{
+    mmosal_dump_failure_info_impl(mmosal_printf);
     preserved_failure_info.displayed_failure_count = preserved_failure_info.failure_count;
 }
 
@@ -146,6 +157,11 @@ bool mmosal_extract_failure_info(struct mmosal_failure_info *buf, uint32_t *fail
 
 #endif
 
+void mmosal_print_failure_info_from_fault(void)
+{
+    mmosal_dump_failure_info_impl(mm_log_final);
+}
+
 /* Approximate CPU cycles per inner loop iteration. Tune per target/compiler. */
 #ifndef BUSY_WAIT_CYCLES_PER_ITER
 #define BUSY_WAIT_CYCLES_PER_ITER 10u
@@ -182,6 +198,8 @@ void mmosal_impl_assert(void)
     }
     assert_in_progress = true;
 
+    /* Flush logs so any pending logs are displayed. Helps for context of why we are here. */
+    mmhal_log_flush();
 #ifdef HALT_ON_ASSERT
 #ifdef RESET_MM_ON_HALT
     /* mmhal_wlan_x functions are not for application use, they are for use by Morselib.
@@ -189,17 +207,10 @@ void mmosal_impl_assert(void)
      * the MM chip to stop the transciever from ACKing frames as host cannot service traffic. */
     mmhal_wlan_assert_reset(true);
 #endif
-    if (preserved_failure_info.magic == ASSERT_INFO_MAGIC)
-    {
-#if !(defined(ENABLE_MANUAL_FAILURE_LOG_PROCESSING) && ENABLE_MANUAL_FAILURE_LOG_PROCESSING)
-        mmosal_dump_failure_info(mm_log_final);
-#endif
-    }
-    mmhal_log_flush();
+    mmosal_print_failure_info_from_fault();
     MMPORT_BREAKPOINT();
     busy_wait_ms(0); /* Dummy call to avoid unused-function error */
 #else
-    mmhal_log_flush();
     busy_wait_ms(DELAY_BEFORE_RESET_MS);
     mmhal_reset();
 #endif
@@ -220,7 +231,7 @@ static void init_task_main(void *arg)
     if (preserved_failure_info.magic == ASSERT_INFO_MAGIC)
     {
 #if !(defined(ENABLE_MANUAL_FAILURE_LOG_PROCESSING) && ENABLE_MANUAL_FAILURE_LOG_PROCESSING)
-        mmosal_dump_failure_info(mmosal_printf);
+        mmosal_dump_failure_info();
 #endif
     }
     else

@@ -96,8 +96,9 @@ const struct dot11_ie_morse_s1g_relay *ie_morse_s1g_relay_find(const uint8_t *ie
     return ie;
 }
 
-void ie_morse_s1g_relay_build(struct umac_data *umacd, struct consbuf *buf)
+void ie_morse_s1g_relay_build(struct umac_data *umacd, struct consbuf *buf, uint8_t depth)
 {
+    MM_UNUSED(umacd);
     struct dot11_ie_morse_s1g_relay *ie =
         (struct dot11_ie_morse_s1g_relay *)consbuf_reserve(buf, sizeof(*ie));
 
@@ -109,7 +110,6 @@ void ie_morse_s1g_relay_build(struct umac_data *umacd, struct consbuf *buf)
         ie->vs_header.oui[1] = morse_s1g_relay_id[1];
         ie->vs_header.oui[2] = morse_s1g_relay_id[2];
         ie->type = MORSE_IE_S1G_RELAY_OUI_TYPE;
-
-        ie->depth = umac_relay_get_depth(umacd);
+        ie->depth = depth;
     }
 }

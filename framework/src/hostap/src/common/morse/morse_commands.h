@@ -1,4 +1,5 @@
-/** Copyright 2025 Morse Micro
+/*
+ * Copyright 2025-2026 Morse Micro
  *
  * Hostap - Host Interface API
  *
@@ -295,7 +296,7 @@ enum morse_cmd_standby_mode {
  * @MORSE_CMD_STANDBY_MODE_EXIT_REASON_NONE: No specific reason for exiting standby mode
  * @MORSE_CMD_STANDBY_MODE_EXIT_REASON_WAKEUP_FRAME: The STA has received the wakeup frame
  * @MORSE_CMD_STANDBY_MODE_EXIT_REASON_ASSOCIATE: The STA needs to (re)associate
- * @MORSE_CMD_STANDBY_MODE_EXIT_REASON_EXT_INPUT: The STA's external input pin has fired
+ * @MORSE_CMD_STANDBY_MODE_EXIT_REASON_EXT_INPUT: The STA has received an external input
  * @MORSE_CMD_STANDBY_MODE_EXIT_REASON_WHITELIST_PKT: Whitelisted packet received
  * @MORSE_CMD_STANDBY_MODE_EXIT_REASON_TCP_CONNECTION_LOST: TCP connection lost
  * @MORSE_CMD_STANDBY_MODE_EXIT_REASON_HW_SCAN_NOT_ENABLED: HW scan is not enabled
@@ -309,7 +310,7 @@ enum morse_cmd_standby_mode_exit_reason {
 	MORSE_CMD_STANDBY_MODE_EXIT_REASON_WAKEUP_FRAME = 1,
 	/** The STA needs to (re)associate */
 	MORSE_CMD_STANDBY_MODE_EXIT_REASON_ASSOCIATE = 2,
-	/** The STA's external input pin has fired */
+	/** The STA has received an external input */
 	MORSE_CMD_STANDBY_MODE_EXIT_REASON_EXT_INPUT = 3,
 	/** Whitelisted packet received */
 	MORSE_CMD_STANDBY_MODE_EXIT_REASON_WHITELIST_PKT = 4,

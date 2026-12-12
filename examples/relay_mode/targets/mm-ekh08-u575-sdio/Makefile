@@ -78,16 +78,6 @@ BUILD_WITH_MBEDTLS_ECC_HW_CRYPTO?=y
 # - y
 ENABLE_AP_MODE ?= y
 
-# Number of STAs that can connect to the AP. Used to increase memory
-# appropriately. Must be an integer value.
-# Options:
-# - 1
-# - 2
-# - ...
-# - 19
-# - 20
-MAX_STAS ?= 4
-
 # This determines the network stack that will be built.
 # Options:
 # - lwip
@@ -125,7 +115,6 @@ SRCS_H = $(wildcard $(APP_DIR)/src/*.h)
 INCLUDES += $(APP_DIR)/src
 
 
-BUILD_DEFINES += MAX_STAS=$(MAX_STAS)
 BUILD_DEFINES += ENABLE_MMWLAN_RELAY=1
 
 
@@ -144,13 +133,15 @@ endif
 
 ifneq ($(ENABLE_AP_MODE),)
 BUILD_SUPPLICANT_WITH_AP=y
-# Maximum number of STAs connected to the AP. Used to programatically configure the additional
+# Maximum number of STAs connected to the AP. Used to programmatically configure the additional
 # memory requirements. Can be overridden as appropriate.
 MAX_STAS ?= 4
 
 ifneq ($(shell echo $(MAX_STAS) | grep "[^0-9]"),)
 $(error MAX_STAS='$(MAX_STAS)' is not an integer)
 endif
+
+BUILD_DEFINES += MAX_STAS=$(MAX_STAS)
 
 # Additional heap of 5k * max connected STAs. This excludes additional memory for mmpkts
 BUILD_DEFINES += AP_MODE_HEAP=$(shell echo $$(($(MAX_STAS) * 5000)))

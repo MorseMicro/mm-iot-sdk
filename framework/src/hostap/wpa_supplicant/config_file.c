@@ -70,13 +70,13 @@ static int wpa_config_validate_network(struct wpa_ssid *ssid, int line)
 			   line);
 		errors++;
 	}
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	if ((ssid->mode == WPAS_MODE_IBSS ||
 	    ssid->mode == WPAS_MODE_MESH) &&
 	    ssid->country) {
 		morse_set_s1g_ht_chan_pairs(ssid->country);
 	}
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 
 #ifdef CONFIG_OCV
 	if (ssid->ocv && ssid->ieee80211w == NO_MGMT_FRAME_PROTECTION) {
@@ -382,7 +382,7 @@ static int wpa_config_process_blob(struct wpa_config *config, FILE *f,
 #endif /* CONFIG_NO_CONFIG_BLOBS */
 
 
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 /*
  * Convert an S1G frequency to an HT frequency, for internal use by the kernel.
  * The value will be converted back to S1G in the driver, for use by firmware.
@@ -1896,6 +1896,12 @@ static void wpa_config_write_global(FILE *f, struct wpa_config *config)
 	if (config->dpp_connector_privacy_default)
 		fprintf(f, "dpp_connector_privacy_default=%d\n",
 			config->dpp_connector_privacy_default);
+	if (config->dpp_key)
+		fprintf(f, "dpp_key=%s\n",
+			config->dpp_key);
+	if (config->dpp_chirp_forever)
+		fprintf(f, "dpp_chirp_forever=%d\n",
+			config->dpp_chirp_forever);
 	if (config->coloc_intf_reporting)
 		fprintf(f, "coloc_intf_reporting=%d\n",
 			config->coloc_intf_reporting);

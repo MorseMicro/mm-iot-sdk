@@ -132,7 +132,6 @@ struct morse_yaps_hw_aux_data
     struct morse_yaps_status_registers status_regs;
 };
 
-static struct morse_chip_if_state chip_if_state;
 static struct morse_yaps_hw_aux_data morse_yaps_hw_aux_data;
 
 static int yaps_hw_lock(struct morse_yaps *yaps)
@@ -196,7 +195,7 @@ static void morse_yaps_hw_enable_irqs(struct driver_data *driverd, bool enable)
 
 void morse_yaps_hw_read_table(struct driver_data *driverd, struct morse_yaps_hw_table *tbl_ptr)
 {
-    morse_yaps_fill_aux_data_from_hw_tbl(driverd->chip_if->yaps.aux_data, tbl_ptr);
+    morse_yaps_fill_aux_data_from_hw_tbl(driverd->chip_if.yaps.aux_data, tbl_ptr);
     morse_yaps_hw_enable_irqs(driverd, true);
 }
 
@@ -594,25 +593,16 @@ exit_unlock:
 int morse_yaps_hw_init(struct driver_data *driverd)
 {
     int ret = 0;
-    int flags;
     struct morse_yaps *yaps = NULL;
 
     morse_trns_claim(driverd);
 
-    memset(&chip_if_state, 0, sizeof(struct morse_chip_if_state));
-    driverd->chip_if = &chip_if_state;
-
-    yaps = &driverd->chip_if->yaps;
+    yaps = &driverd->chip_if.yaps;
 
     memset(&morse_yaps_hw_aux_data, 0, sizeof(struct morse_yaps_hw_aux_data));
     yaps->aux_data = &morse_yaps_hw_aux_data;
 
-    flags = MORSE_CHIP_IF_FLAGS_DATA |
-            MORSE_CHIP_IF_FLAGS_COMMAND |
-            MORSE_CHIP_IF_FLAGS_DIR_TO_HOST |
-            MORSE_CHIP_IF_FLAGS_DIR_TO_CHIP;
-
-    ret = morse_yaps_init(driverd, yaps, flags);
+    ret = morse_yaps_init(driverd, yaps);
     if (ret)
     {
         MMLOG_ERR("morse_yaps_init failed %d\n", ret);
@@ -636,10 +626,6 @@ int morse_yaps_hw_init(struct driver_data *driverd)
     return ret;
 
 err_exit:
-    if (yaps)
-    {
-        morse_yaps_finish(yaps);
-    }
     morse_yaps_hw_finish(driverd);
     morse_trns_release(driverd);
     return ret;
@@ -647,23 +633,15 @@ err_exit:
 
 void morse_yaps_hw_finish(struct driver_data *driverd)
 {
-    struct morse_yaps *yaps;
-
-    if (!driverd->chip_if)
-    {
-        return;
-    }
-
-    yaps = &driverd->chip_if->yaps;
+    struct morse_yaps *yaps = &driverd->chip_if.yaps;
     morse_yaps_hw_enable_irqs(driverd, false);
     mmpkt_release(yaps->rx_scratch_pkt);
-    morse_yaps_finish(yaps);
+    morse_chip_if_finish(&driverd->chip_if);
     if (yaps->aux_data)
     {
         memset(yaps->aux_data, 0, sizeof(struct morse_yaps_hw_aux_data));
         yaps->aux_data = NULL;
     }
-    driverd->chip_if = NULL;
 }
 
 uint32_t morse_yaps_hw_get_num_pkts(struct morse_yaps *yaps,

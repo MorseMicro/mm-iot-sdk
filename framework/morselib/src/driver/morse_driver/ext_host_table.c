@@ -106,6 +106,9 @@ static bool ext_host_parse_common_tlv(struct driver_data *driverd,
         case MORSE_FW_HOST_TABLE_TAG_HEADLESS_CONFIG_ADDR:
             break;
 
+        case MORSE_FW_HOST_TABLE_TAG_CRASH_INFO_LOCATION:
+            break;
+
         default:
             handled = false;
             break;

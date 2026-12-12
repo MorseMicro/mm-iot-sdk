@@ -2581,7 +2581,7 @@ static int hostapd_ctrl_iface_chan_switch(struct hostapd_iface *iface,
 		hostapd_chan_switch_config(iface->bss[i],
 					   &settings.freq_params);
 
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 		/* Enable VHT caps based on the new channel width and S1G config */
 		if (settings.freq_params.bandwidth > 80) {
 			iface->conf->vht_capab |= VHT_CAP_SUPP_CHAN_WIDTH_160MHZ;
@@ -2606,7 +2606,7 @@ static int hostapd_ctrl_iface_chan_switch(struct hostapd_iface *iface,
 					iface->conf->s1g_capab);
 			}
 #endif /* CONFIG_DRIVER_NL80211_MORSE */
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 
 		err = hostapd_switch_channel(iface->bss[i], &settings);
 		if (err) {

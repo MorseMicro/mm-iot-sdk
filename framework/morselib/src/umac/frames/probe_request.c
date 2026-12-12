@@ -13,6 +13,7 @@
 #include "dot11/dot11_utils.h"
 #include "umac/ies/s1g_capabilities.h"
 #include "umac/rc/umac_rc.h"
+#include "umac/relay/umac_relay.h"
 
 void frame_probe_request_build(struct umac_data *umacd, struct consbuf *buf, void *args)
 {
@@ -37,4 +38,6 @@ void frame_probe_request_build(struct umac_data *umacd, struct consbuf *buf, voi
     {
         consbuf_append(buf, data->extra_ies, data->extra_ies_len);
     }
+
+    umac_relay_emit_ies(umacd, buf, DOT11_FC_TYPE_MGMT, DOT11_FC_SUBTYPE_PROBE_REQ);
 }

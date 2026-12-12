@@ -15,20 +15,7 @@
      MORSE_PAGER_IRQ_BYPASS_TX_STATUS_AVAILABLE | \
      MORSE_PAGER_IRQ_BYPASS_CMD_RESP_AVAILABLE)
 
-enum morse_chip_if_flags
-{
-    MORSE_CHIP_IF_FLAGS_DIR_TO_HOST = BIT(0),
-    MORSE_CHIP_IF_FLAGS_DIR_TO_CHIP = BIT(1),
-    MORSE_CHIP_IF_FLAGS_COMMAND = BIT(2),
-    MORSE_CHIP_IF_FLAGS_BEACON = BIT(3),
-    MORSE_CHIP_IF_FLAGS_DATA = BIT(4)
-};
-
-enum morse_chip_if
-{
-    MORSE_CHIP_IF_PAGESET,
-    MORSE_CHIP_IF_YAPS
-};
+#define DATA_TX_SKBQ_MAX 4
 
 struct chip_if_ops
 {
@@ -36,26 +23,17 @@ struct chip_if_ops
 
     void (*finish)(struct driver_data *driverd);
 
-    struct morse_skbq *(*skbq_cmd_tc_q)(struct driver_data *driverd);
-
-    struct morse_skbq *(*skbq_bcn_tc_q)(struct driver_data *driverd);
-
-    struct morse_skbq *(*skbq_mgmt_tc_q)(struct driver_data *driverd);
-
-    struct morse_skbq *(*skbq_tc_q_from_aci)(struct driver_data *driverd, int aci);
-
     int (*chip_if_handle_irq)(struct driver_data *driverd, uint32_t status);
 
-    int (*skbq_get_tx_buffered_count)(struct driver_data *driverd);
-
     void (*chip_if_work)(struct driver_data *driverd);
-
-    void (*tx_stale_work)(struct driver_data *driverd);
 };
 
 struct morse_chip_if_state
 {
-    enum morse_chip_if active_chip_if;
+    struct morse_skbq data_tx_qs[DATA_TX_SKBQ_MAX];
+    struct morse_skbq beacon_q;
+    struct morse_skbq mgmt_q;
+    struct morse_skbq cmd_q;
 
     union
     {
@@ -63,10 +41,8 @@ struct morse_chip_if_state
         {
             int pager_count;
             struct morse_pager pagers[MAX_PAGERS];
-            int pageset_count;
-            struct morse_pageset pagesets[MAX_PAGESETS];
-            struct morse_pageset *to_chip_pageset;
-            struct morse_pageset *from_chip_pageset;
+            struct morse_pageset to_chip_pageset;
+            struct morse_pageset from_chip_pageset;
 
             struct
             {
@@ -106,3 +82,11 @@ struct MM_PACKED morse_chip_if_host_table
         struct morse_yaps_hw_table yaps_info;
     };
 };
+
+void morse_chip_if_finish(struct morse_chip_if_state *chip_if);
+
+struct morse_skbq *skbq_tc_q_from_aci(struct driver_data *driverd, int aci);
+
+int skbq_get_tx_buffered_count(struct driver_data *driverd);
+
+void morse_stale_tx_work(struct driver_data *driverd);

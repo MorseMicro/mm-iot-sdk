@@ -40,13 +40,9 @@ struct morse_page;
 struct morse_pager
 {
     struct driver_data *driverd;
-    struct morse_skbq mq;
-
-    struct morse_pageset *parent;
 
     uint8_t id;
     uint8_t flags;
-    int num_pages;
     int page_size_bytes;
 
     struct morse_pager_hw_aux_data *aux_data;

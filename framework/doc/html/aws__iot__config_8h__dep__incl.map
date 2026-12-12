@@ -1,5 +1,7 @@
 <map id="aws_iot_config.h" name="aws_iot_config.h">
-<area shape="rect" id="node1" title="Contains the configuration parameters for the AWS IoT application." alt="" coords="61,5,192,32"/>
-<area shape="rect" id="node2" href="$aws__iot_8c.html" title="AWS IoT example to demonstrate connecting to AWS Shadow service and demonstrate a simple light bulb e..." alt="" coords="5,80,88,107"/>
-<area shape="rect" id="node3" href="$core__mqtt__agent__config_8h_source.html" title=" " alt="" coords="113,80,303,107"/>
+<area shape="rect" id="Node000001" title="Contains the configuration parameters for the AWS IoT application." alt="" coords="61,5,192,31"/>
+<area shape="rect" id="Node000002" href="$aws__iot_8c.html" title="AWS IoT example to demonstrate connecting to AWS Shadow service and demonstrate a simple light bulb e..." alt="" coords="5,79,88,104"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="106,42,62,80,58,76,102,38"/>
+<area shape="rect" id="Node000003" href="$core__mqtt__agent__config_8h_source.html" title=" " alt="" coords="113,79,303,104"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="152,38,196,76,193,80,148,42"/>
 </map>

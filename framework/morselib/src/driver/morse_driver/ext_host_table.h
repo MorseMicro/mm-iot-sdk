@@ -27,6 +27,7 @@ enum morse_fw_extended_host_table_tag
     MORSE_FW_HOST_TABLE_TAG_HEADLESS_CONFIG_ADDR = 6,
     MORSE_FW_HOST_TABLE_TAG_MAX_AP_NUM_STA = 7,
     MORSE_FW_HOST_TABLE_TAG_BOOT_CODE = 8,
+    MORSE_FW_HOST_TABLE_TAG_CRASH_INFO_LOCATION = 9,
 };
 
 struct MM_PACKED extended_host_table_tlv_hdr

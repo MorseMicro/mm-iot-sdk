@@ -1,5 +1,5 @@
 /*
- * Copyright 2022 Morse Micro
+ * Copyright 2022-2026 Morse Micro
  * SPDX-License-Identifier: GPL-3.0-or-later OR LicenseRef-MorseMicroCommercial
  */
 
@@ -10,6 +10,10 @@
 #include "mmipal.h"
 #include "mmiperf.h"
 #include "mmping.h"
+
+#ifndef MAX_STAS
+#define MAX_STAS MMWLAN_DEFAULT_AP_MAX_STAS
+#endif
 
 #define WFA_DEFAULT_GATEWAY "10.0.0.1"
 
@@ -32,6 +36,8 @@ enum traffic_agent_direction
 };
 
 static struct mmwlan_sta_args sta_args = MMWLAN_STA_ARGS_INIT;
+
+static struct mmwlan_ap_args ap_args = MMWLAN_AP_ARGS_INIT;
 
 struct mmwlan_twt_config_args twt_config_args = MMWLAN_TWT_CONFIG_ARGS_INIT;
 
@@ -275,14 +281,13 @@ static void handle_sta_reset_default(struct emmet_raw_rsp *raw_rsp,
 {
     MM_UNUSED(cmd);
     enum mmwlan_status result = MMWLAN_ERROR;
+    static const struct mmwlan_sta_args default_sta_args = MMWLAN_STA_ARGS_INIT;
+    static const struct mmwlan_twt_config_args default_twt_config_args =
+        MMWLAN_TWT_CONFIG_ARGS_INIT;
 
-    sta_args.sta_type = MMWLAN_STA_TYPE_NON_SENSOR;
-    memset(sta_args.sae_owe_ec_groups, 0, sizeof(sta_args.sae_owe_ec_groups));
-
-    listen_interval_args.listen_interval = 0;
-    listen_interval_args.unscaled_interval = 0;
-    listen_interval_args.unified_scaling_factor = 0;
-    listen_interval_args.listen_interval_enabled = false;
+    memcpy(&sta_args, &default_sta_args, sizeof(sta_args));
+    memcpy(&twt_config_args, &default_twt_config_args, sizeof(twt_config_args));
+    memset(&listen_interval_args, 0, sizeof(listen_interval_args));
 
     result = mmwlan_shutdown();
     if (result != MMWLAN_SUCCESS)
@@ -295,6 +300,31 @@ static void handle_sta_reset_default(struct emmet_raw_rsp *raw_rsp,
     if (result != MMWLAN_SUCCESS)
     {
         emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__OTHER_ERROR, "mmwlan_boot() failed");
+        return;
+    }
+
+    result = mmwlan_set_sgi_enabled(true);
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__OTHER_ERROR, "Failed to enable sgi");
+        return;
+    }
+
+    result = mmwlan_set_listen_interval(0);
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__OTHER_ERROR,
+                             "Failed to set listen interval");
+        return;
+    }
+
+    result = mmwlan_twt_add_configuration(&twt_config_args);
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__OTHER_ERROR,
+                             "mmwlan_twt_add_configuration() failed");
         return;
     }
 
@@ -457,7 +487,7 @@ static void handle_sta_set_wireless(struct emmet_raw_rsp *raw_rsp,
                                     Emmet__CapiStaSetWirelessCmd *cmd)
 {
     enum mmwlan_status result = MMWLAN_ERROR;
-    bool enabled, arg_received;
+    bool enabled, arg_received, twt_apply_configuration = false;
     int value;
 
     result = mmwlan_boot(NULL);
@@ -754,6 +784,7 @@ static void handle_sta_set_wireless(struct emmet_raw_rsp *raw_rsp,
     if (arg_received)
     {
         twt_config_args.twt_mode = enabled ? MMWLAN_TWT_REQUESTER : MMWLAN_TWT_DISABLED;
+        twt_apply_configuration = !enabled;
     }
 
     if (twt_config_args.twt_mode == MMWLAN_TWT_REQUESTER)
@@ -833,14 +864,19 @@ static void handle_sta_set_wireless(struct emmet_raw_rsp *raw_rsp,
                     return;
             }
 
-            enum mmwlan_status status = mmwlan_twt_add_configuration(&twt_config_args);
-            if (status != MMWLAN_SUCCESS)
-            {
-                emmet_pack_basic_rsp(raw_rsp,
-                                     EMMET__STATUS_CODE__UNAVAILABLE,
-                                     "mmwlan_twt_add_configuration() failed");
-                return;
-            }
+            twt_apply_configuration = true;
+        }
+    }
+
+    if (twt_apply_configuration)
+    {
+        enum mmwlan_status status = mmwlan_twt_add_configuration(&twt_config_args);
+        if (status != MMWLAN_SUCCESS)
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__UNAVAILABLE,
+                                 "mmwlan_twt_add_configuration() failed");
+            return;
         }
     }
 
@@ -897,7 +933,7 @@ static void handle_sta_set_security(struct emmet_raw_rsp *raw_rsp,
     {
         sta_args.pmf_mode = MMWLAN_PMF_REQUIRED;
     }
-    else if (strcasecmp(cmd->pmf, "Disable") == 0)
+    else if (strcasecmp(cmd->pmf, "Disabled") == 0)
     {
         sta_args.pmf_mode = MMWLAN_PMF_DISABLED;
     }
@@ -1167,6 +1203,17 @@ static void handle_sta_set_power_save(struct emmet_raw_rsp *raw_rsp,
     emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__SUCCESS, NULL);
 }
 
+static enum mmwlan_status set_response_indication(int value)
+{
+    struct morse_cmd_req_set_response_indication command =
+        MORSE_COMMAND_INIT(command,
+                           MORSE_CMD_ID_SET_RESPONSE_INDICATION,
+                           MMDRV_VIF_ID_INVALID,
+                           .response_indication = value);
+
+    return mmwlan_ate_execute_command((uint8_t *)&command, sizeof(command), NULL, NULL);
+}
+
 static void handle_sta_set_rfeature(struct emmet_raw_rsp *raw_rsp,
                                     Emmet__CapiStaSetRfeatureCmd *cmd)
 {
@@ -1213,13 +1260,7 @@ static void handle_sta_set_rfeature(struct emmet_raw_rsp *raw_rsp,
     }
     if (arg_received)
     {
-        struct morse_cmd_req_set_response_indication command =
-            MORSE_COMMAND_INIT(command,
-                               MORSE_CMD_ID_SET_RESPONSE_INDICATION,
-                               MMDRV_VIF_ID_INVALID,
-                               .response_indication = value);
-
-        result = mmwlan_ate_execute_command((uint8_t *)&command, sizeof(command), NULL, NULL);
+        result = set_response_indication(value);
         if (result != MMWLAN_SUCCESS)
         {
             emmet_pack_basic_rsp(raw_rsp,
@@ -1625,6 +1666,7 @@ static void handle_traffic_agent_send(struct emmet_raw_rsp *raw_rsp,
                               traffic_agent_args.destination_ip_addr,
                               sizeof(iperf_args.server_addr));
     iperf_args.server_port = traffic_agent_args.destination_port;
+    iperf_args.local_port = traffic_agent_args.source_port;
     iperf_args.packet_size = traffic_agent_args.payload_size;
     iperf_args.amount = (traffic_agent_args.duration * (-100));
     iperf_args.report_fn = traffic_agent_report_handler;
@@ -1759,6 +1801,913 @@ static void handle_traffic_agent_receive_stop(struct emmet_raw_rsp *raw_rsp,
     PACK_RSP(raw_rsp, info_rsp, traffic_agent_receive_stop, TRAFFIC_AGENT_RECEIVE_STOP);
 }
 
+static void handle_ap_reset_default(struct emmet_raw_rsp *raw_rsp,
+                                    Emmet__CapiApResetDefaultCmd *cmd)
+{
+    MM_UNUSED(cmd);
+    static const struct mmwlan_ap_args default_ap_args = MMWLAN_AP_ARGS_INIT;
+
+    memcpy(&ap_args, &default_ap_args, sizeof(ap_args));
+    ap_args.max_stas = MAX_STAS;
+
+    enum mmwlan_status result = mmwlan_shutdown();
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__OTHER_ERROR, "mmwlan_shutdown() failed");
+        return;
+    }
+
+    result = mmwlan_boot(NULL);
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__OTHER_ERROR, "mmwlan_boot() failed");
+        return;
+    }
+
+    result = mmwlan_ate_override_rate_control(MMWLAN_MCS_NONE, MMWLAN_BW_NONE, MMWLAN_GI_NONE);
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__OTHER_ERROR,
+                             "Failed to set ate override");
+        return;
+    }
+
+    result = mmwlan_set_fragment_threshold(0);
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__OTHER_ERROR,
+                             "Failed to set fragment threshold");
+        return;
+    }
+
+    result = mmwlan_set_ampdu_enabled(false);
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__OTHER_ERROR, "Failed to disable ampdu");
+        return;
+    }
+
+    result = mmwlan_set_sgi_enabled(true);
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__OTHER_ERROR, "Failed to enable sgi");
+        return;
+    }
+
+    result = mmwlan_set_rts_threshold(0);
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__OTHER_ERROR,
+                             "Failed to set rts threshold");
+        return;
+    }
+
+    result = mmwlan_set_control_response_preamble_1mhz_out_en(false);
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__OTHER_ERROR,
+                             "Failed to set ate control response");
+        return;
+    }
+
+    struct morse_cmd_req_set_transmission_rate tx_cmd =
+        MORSE_COMMAND_INIT(tx_cmd,
+                           MORSE_CMD_ID_SET_TRANSMISSION_RATE,
+                           MMDRV_VIF_ID_INVALID,
+                           .mcs_index = -1,
+                           .bandwidth_mhz = -1,
+                           .tx_80211ah_format = -1,
+                           .use_traveling_pilots = -1,
+                           .use_sgi = -1,
+                           .enabled = 0);
+
+    result = mmwlan_ate_execute_command((uint8_t *)&tx_cmd, sizeof(tx_cmd), NULL, NULL);
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__OTHER_ERROR,
+                             "Failed to set ate transmission rate");
+        return;
+    }
+
+    emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__SUCCESS, NULL);
+}
+
+static bool parse_nss_mcs_cap(const char *argument_str)
+{
+    char *end;
+    int32_t nss = strtol(argument_str, &end, 10);
+    int32_t mcs_min;
+    int32_t mcs_max;
+
+    if (end == argument_str || *end != ';')
+    {
+        return false;
+    }
+    argument_str = end + 1;
+
+    mcs_min = strtol(argument_str, &end, 10);
+    if (end == argument_str || *end != '-')
+    {
+        return false;
+    }
+    argument_str = end + 1;
+
+    mcs_max = strtol(argument_str, &end, 10);
+    if (end == argument_str || *end != '\0')
+    {
+        return false;
+    }
+
+    return nss >= 1 && mcs_min >= MMWLAN_MCS_0 && mcs_min <= mcs_max && mcs_max <= MMWLAN_MCS_MAX;
+}
+
+static void handle_ap_set_wireless(struct emmet_raw_rsp *raw_rsp, Emmet__CapiApSetWirelessCmd *cmd)
+{
+    bool enabled, arg_received;
+    int value;
+
+    if (cmd->mode[0] != '\0' && strcasecmp(cmd->mode, "11ah") != 0)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "Unsupported value %s for command %s",
+                             cmd->mode,
+                             "mode");
+        return;
+    }
+
+    if (cmd->wlan_tag[0] != '\0' && strcmp(cmd->wlan_tag, "1") != 0)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "Unsupported value %s for command %s",
+                             cmd->wlan_tag,
+                             "wlan_tag");
+        return;
+    }
+
+    if (cmd->ssid[0] != '\0')
+    {
+        size_t ssid_len = strlen(cmd->ssid);
+        if (ssid_len > MMWLAN_SSID_MAXLEN)
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                                 "Invalid SSID length");
+            return;
+        }
+
+        memset(ap_args.ssid, 0, sizeof(ap_args.ssid));
+        memcpy(ap_args.ssid, cmd->ssid, ssid_len);
+        ap_args.ssid_len = ssid_len;
+    }
+
+    const char *channel = (cmd->channel[0] != '\0') ? cmd->channel : cmd->opchannel;
+    if (!parse_integer_argument(channel, &value, 1, UINT8_MAX, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             channel,
+                             "channel");
+        return;
+    }
+    if (arg_received)
+    {
+        ap_args.s1g_chan_num = value;
+    }
+
+    if (!parse_integer_argument(cmd->width, &value, 1, 16, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->width,
+                             "width");
+        return;
+    }
+    if (arg_received)
+    {
+        ap_args.op_bw_mhz = value;
+    }
+
+    if (!parse_integer_argument(cmd->s1g_opt_prim_chn, &value, 1, UINT8_MAX, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->s1g_opt_prim_chn,
+                             "s1g_opt_prim_chn");
+        return;
+    }
+    if (arg_received)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "Setting the AP primary channel not implemented yet in mmwlan");
+        return;
+    }
+
+    if (!parse_integer_argument(cmd->bcnint, &value, 1, UINT16_MAX, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->bcnint,
+                             "bcnint");
+        return;
+    }
+    if (arg_received)
+    {
+        ap_args.beacon_interval_tus = value;
+    }
+
+    if (!parse_integer_argument(cmd->dtim, &value, 1, UINT8_MAX, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->dtim,
+                             "dtim");
+        return;
+    }
+    if (arg_received)
+    {
+        ap_args.dtim_period = value;
+    }
+
+    if (!parse_integer_argument(cmd->frgmnt, &value, 0, UINT16_MAX, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->frgmnt,
+                             "frgmnt");
+        return;
+    }
+    if (arg_received)
+    {
+        enum mmwlan_status status = mmwlan_set_fragment_threshold(value);
+        if (status != MMWLAN_SUCCESS)
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 (status == MMWLAN_INVALID_ARGUMENT) ?
+                                     EMMET__STATUS_CODE__INVALID_ARGUMENT :
+                                     EMMET__STATUS_CODE__OTHER_ERROR,
+                                 "Failed to set fragment threshold %d",
+                                 value);
+            return;
+        }
+    }
+
+    if (!parse_integer_argument(cmd->mcs_fixedrate,
+                                &value,
+                                MMWLAN_MCS_NONE,
+                                MMWLAN_MCS_MAX,
+                                &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->mcs_fixedrate,
+                             "mcs_fixedrate");
+        return;
+    }
+    if (arg_received)
+    {
+        enum mmwlan_status status = mmwlan_ate_override_rate_control((enum mmwlan_mcs)value,
+                                                                     MMWLAN_BW_NONE,
+                                                                     MMWLAN_GI_NONE);
+        if (status != MMWLAN_SUCCESS)
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 (status == MMWLAN_INVALID_ARGUMENT) ?
+                                     EMMET__STATUS_CODE__INVALID_ARGUMENT :
+                                     EMMET__STATUS_CODE__OTHER_ERROR,
+                                 "Failed to set mcs fixed rate %d",
+                                 value);
+            return;
+        }
+    }
+
+    if (!parse_option_argument(cmd->ampdu, &enabled, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->ampdu,
+                             "ampdu");
+        return;
+    }
+    if (arg_received)
+    {
+        enum mmwlan_status status = mmwlan_set_ampdu_enabled(enabled);
+        if (status != MMWLAN_SUCCESS)
+        {
+            emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__OTHER_ERROR, "Failed to set ampdu");
+            return;
+        }
+    }
+
+    if (!parse_option_argument((cmd->sgi[0] != '\0') ? cmd->sgi : cmd->sgi20,
+                               &enabled,
+                               &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             (cmd->sgi[0] != '\0') ? cmd->sgi : cmd->sgi20,
+                             "sgi");
+        return;
+    }
+    if (arg_received)
+    {
+        enum mmwlan_status status = mmwlan_set_sgi_enabled(enabled);
+        if (status != MMWLAN_SUCCESS)
+        {
+            emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__OTHER_ERROR, "Failed to set sgi");
+            return;
+        }
+    }
+
+    if (!parse_option_argument(cmd->ctrlresp_1mhz_preamble, &enabled, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->ctrlresp_1mhz_preamble,
+                             "ctrlresp_1mhz_preamble");
+        return;
+    }
+    if (arg_received)
+    {
+        enum mmwlan_status status = mmwlan_set_control_response_preamble_1mhz_out_en(enabled);
+        if (status != MMWLAN_SUCCESS)
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__OTHER_ERROR,
+                                 "Failed to set ate control response");
+            return;
+        }
+    }
+
+    if (!parse_option_argument(cmd->dup_1mhz_supt, &enabled, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->dup_1mhz_supt,
+                             "dup_1mhz_supt");
+        return;
+    }
+    if (arg_received)
+    {
+        struct morse_cmd_req_set_transmission_rate command =
+            MORSE_COMMAND_INIT(command,
+                               MORSE_CMD_ID_SET_TRANSMISSION_RATE,
+                               MMDRV_VIF_ID_INVALID,
+                               .mcs_index = -1,
+                               .bandwidth_mhz = -1,
+                               .tx_80211ah_format = enabled ? 1 : -1,
+                               .use_traveling_pilots = -1,
+                               .use_sgi = -1,
+                               .enabled = enabled ? 1 : 0);
+
+        enum mmwlan_status status =
+            mmwlan_ate_execute_command((uint8_t *)&command, sizeof(command), NULL, NULL);
+        if (status != MMWLAN_SUCCESS)
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__OTHER_ERROR,
+                                 "Failed to set ate transmission rate");
+            return;
+        }
+    }
+
+    if (!parse_integer_argument(cmd->rts, &value, 0, UINT16_MAX, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->rts,
+                             "rts");
+        return;
+    }
+    if (arg_received)
+    {
+        enum mmwlan_status status = mmwlan_set_rts_threshold(value);
+        if (status != MMWLAN_SUCCESS)
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__OTHER_ERROR,
+                                 "Failed to set rts threshold");
+            return;
+        }
+    }
+
+    if (cmd->tim_blkctrl_ecmode[0] != '\0')
+    {
+        bool olb = strcasecmp(cmd->tim_blkctrl_ecmode, "OLB") == 0;
+        bool single_aid = strcasecmp(cmd->tim_blkctrl_ecmode, "SingleAID") == 0;
+        bool block_bitmap = strcasecmp(cmd->tim_blkctrl_ecmode, "BlockBitmap") == 0;
+        if (!(olb || single_aid || block_bitmap))
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                                 "Invalid value %s for command %s",
+                                 cmd->tim_blkctrl_ecmode,
+                                 "tim_blkctrl_ecmode");
+            return;
+        }
+        if (!block_bitmap)
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__NOT_SUPPORTED,
+                                 "Only BlockBitmap TIM block control encoding mode is supported");
+            return;
+        }
+    }
+
+    if (!parse_option_argument(cmd->bss_max_idle, &enabled, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->bss_max_idle,
+                             "bss_max_idle");
+        return;
+    }
+    if (arg_received)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "BSS max idle not implemented yet in mmwlan");
+        return;
+    }
+
+    if (!parse_integer_argument(cmd->bss_max_idle_period, &value, 1, UINT16_MAX, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->bss_max_idle_period,
+                             "bss_max_idle_period");
+        return;
+    }
+    if (arg_received)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "BSS max idle period not implemented yet in mmwlan");
+        return;
+    }
+
+    if (!parse_integer_argument(cmd->usf, &value, 0, 3, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->usf,
+                             "usf");
+        return;
+    }
+    if (arg_received)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "Listen interval USF not implemented yet in mmwlan");
+        return;
+    }
+
+    if (!parse_integer_argument(cmd->unscaled_interval, &value, 0, 16383, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->unscaled_interval,
+                             "unscaled_interval");
+        return;
+    }
+    if (arg_received)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "Listen interval unscaled interval not implemented yet in mmwlan");
+        return;
+    }
+
+    if (!parse_integer_argument(cmd->sta_type_support, &value, 0, 2, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->sta_type_support,
+                             "sta_type_support");
+        return;
+    }
+    if (arg_received)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "Supported STA type not implemented yet in mmwlan");
+        return;
+    }
+
+    if (cmd->nss_mcs_cap[0] != '\0')
+    {
+        if (!parse_nss_mcs_cap(cmd->nss_mcs_cap))
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                                 "Invalid value %s for command %s",
+                                 cmd->nss_mcs_cap,
+                                 "nss_mcs_cap");
+            return;
+        }
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "NSS and MCS capability not implemented yet in mmwlan");
+        return;
+    }
+
+    if (!parse_integer_argument(cmd->ndp_probing_support, &value, 0, 1, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->ndp_probing_support,
+                             "ndp_probing_support");
+        return;
+    }
+
+    if (!parse_integer_argument(cmd->bss_color, &value, 0, MMWLAN_MAX_BSS_COLOR, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->bss_color,
+                             "bss_color");
+        return;
+    }
+    if (arg_received)
+    {
+        ap_args.bss_color = value;
+    }
+
+    if (!parse_option_argument(cmd->twt_respsupport, &enabled, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->twt_respsupport,
+                             "twt_respsupport");
+        return;
+    }
+    if (arg_received)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "TWT responder support not implemented yet in mmwlan");
+        return;
+    }
+
+    if (!parse_option_argument(cmd->radio, &enabled, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->radio,
+                             "radio");
+        return;
+    }
+    if (arg_received)
+    {
+        enum mmwlan_status status = mmwlan_ap_disable();
+        if (status != MMWLAN_SUCCESS)
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__OTHER_ERROR,
+                                 "Failed to turn radio off");
+            return;
+        }
+
+        if (enabled && mmwlan_ap_enable(&ap_args) != MMWLAN_SUCCESS)
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__OTHER_ERROR,
+                                 "Failed to turn radio on");
+            return;
+        }
+    }
+
+    emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__SUCCESS, NULL);
+}
+
+static void handle_ap_set_security(struct emmet_raw_rsp *raw_rsp, Emmet__CapiApSetSecurityCmd *cmd)
+{
+    size_t passphrase_len = strlen(cmd->psk);
+    enum mmwlan_security_type security_type;
+    enum mmwlan_pmf_mode pmf_mode = MMWLAN_PMF_REQUIRED;
+    int sae_owe_ec_groups[MMWLAN_MAX_EC_GROUPS] = { 0 };
+
+    if (strcasecmp(cmd->keymgnt, "SAE") == 0)
+    {
+        security_type = MMWLAN_SAE;
+    }
+    else if (strcasecmp(cmd->keymgnt, "OWE") == 0)
+    {
+        security_type = MMWLAN_OWE;
+    }
+    else if (strcasecmp(cmd->keymgnt, "NONE") == 0)
+    {
+        security_type = MMWLAN_OPEN;
+    }
+    else
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "Unsupported value %s for command %s",
+                             cmd->keymgnt,
+                             "keymgnt");
+        return;
+    }
+
+    if (strcasecmp(cmd->pmf, "Required") == 0)
+    {
+        pmf_mode = MMWLAN_PMF_REQUIRED;
+    }
+    else if (strcasecmp(cmd->pmf, "Disabled") == 0)
+    {
+        pmf_mode = MMWLAN_PMF_DISABLED;
+    }
+    else if (strlen(cmd->pmf) != 0)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "Unsupported value %s for command %s",
+                             cmd->pmf,
+                             "pmf");
+        return;
+    }
+
+    if (strlen(cmd->sae_pwe) && strcasecmp(cmd->sae_pwe, "h2e") != 0)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "Unsupported value %s for command %s",
+                             cmd->sae_pwe,
+                             "sae_pwe");
+        return;
+    }
+
+    if (passphrase_len > MMWLAN_PASSPHRASE_MAXLEN)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid passphrase length");
+        return;
+    }
+
+    uint32_t ec_group_len = strlen(cmd->ecgroupid);
+    if (ec_group_len &&
+        !parse_group_ids((const uint8_t *)cmd->ecgroupid, ec_group_len, sae_owe_ec_groups))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->ecgroupid,
+                             "ecgroupid");
+        return;
+    }
+
+    ap_args.security_type = security_type;
+    ap_args.pmf_mode = pmf_mode;
+    memcpy(ap_args.passphrase, cmd->psk, passphrase_len);
+    memset(ap_args.passphrase + passphrase_len, 0, sizeof(ap_args.passphrase) - passphrase_len);
+    ap_args.passphrase_len = passphrase_len;
+    memcpy(ap_args.sae_owe_ec_groups, sae_owe_ec_groups, sizeof(ap_args.sae_owe_ec_groups));
+
+    emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__SUCCESS, NULL);
+}
+
+static void handle_ap_config_commit(struct emmet_raw_rsp *raw_rsp,
+                                    Emmet__CapiApConfigCommitCmd *cmd)
+{
+    MM_UNUSED(cmd);
+
+    enum mmwlan_status status = mmwlan_ap_disable();
+    if (status != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__OTHER_ERROR,
+                             "mmwlan_ap_disable() failed");
+        return;
+    }
+
+    status = mmwlan_ap_enable(&ap_args);
+    if (status != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__OTHER_ERROR, "mmwlan_ap_enable() failed");
+        return;
+    }
+
+    emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__SUCCESS, NULL);
+}
+
+static void handle_ap_get_mac_address(struct emmet_raw_rsp *raw_rsp,
+                                      Emmet__CapiApGetMacAddressCmd *cmd)
+{
+    MM_UNUSED(cmd);
+    Emmet__CapiApGetMacAddressRsp info_rsp = EMMET__CAPI_AP_GET_MAC_ADDRESS_RSP__INIT;
+    uint8_t ap_mac[MMWLAN_MAC_ADDR_LEN];
+    char mac_address_str[MM_MAC_ADDR_STR_LEN];
+
+    enum mmwlan_status result = mmwlan_get_vif_mac_addr(MMWLAN_VIF_AP, ap_mac);
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__OTHER_ERROR, "Failed to get mac address");
+        return;
+    }
+
+    mm_mac_addr_to_str(ap_mac, mac_address_str);
+    info_rsp.mac = mac_address_str;
+    PACK_RSP(raw_rsp, info_rsp, ap_get_mac_address, AP_GET_MAC_ADDRESS);
+}
+
+static void handle_ap_set_rfeature(struct emmet_raw_rsp *raw_rsp, Emmet__CapiApSetRfeatureCmd *cmd)
+{
+    bool arg_received;
+    int value, chan, width;
+
+    if (strlen(cmd->usf))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "Unsupported value %s for command %s",
+                             cmd->usf,
+                             "usf");
+        return;
+    }
+
+    if (strlen(cmd->chnum_prim_chn))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "Unsupported value %s for command %s",
+                             cmd->chnum_prim_chn,
+                             "chnum_prim_chn");
+        return;
+    }
+
+    bool band_received = cmd->chnum_band[0] != '\0';
+    const char *width_str = strchr(cmd->chnum_band, ';');
+    bool chan_received = false;
+    bool width_received = false;
+    if (band_received &&
+        (width_str == NULL ||
+         !parse_integer_argument(cmd->chnum_band, &chan, 1, UINT8_MAX, &chan_received) ||
+         !parse_integer_argument(width_str + 1, &width, 1, 16, &width_received) ||
+         !chan_received ||
+         !width_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->chnum_band,
+                             "chnum_band");
+        return;
+    }
+
+    if (!parse_integer_argument(cmd->response_indication, &value, 0, INT16_MAX, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->response_indication,
+                             "response_indication");
+        return;
+    }
+    if (arg_received && set_response_indication(value) != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__OTHER_ERROR,
+                             "Failed to set ate response indication");
+        return;
+    }
+
+    if (band_received)
+    {
+        ap_args.s1g_chan_num = chan;
+        ap_args.op_bw_mhz = width;
+
+        if (mmwlan_ap_disable() != MMWLAN_SUCCESS)
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__OTHER_ERROR,
+                                 "mmwlan_ap_disable() failed");
+            return;
+        }
+
+        if (mmwlan_ap_enable(&ap_args) != MMWLAN_SUCCESS)
+        {
+            emmet_pack_basic_rsp(raw_rsp,
+                                 EMMET__STATUS_CODE__OTHER_ERROR,
+                                 "mmwlan_ap_enable() failed");
+            return;
+        }
+    }
+
+    emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__SUCCESS, NULL);
+}
+
+static void handle_ap_deauth_sta(struct emmet_raw_rsp *raw_rsp, Emmet__CapiApDeauthStaCmd *cmd)
+{
+    uint8_t mac_addr[MMWLAN_MAC_ADDR_LEN];
+    if (!mm_str_to_mac_addr(cmd->sta_mac_address, mac_addr) || !mm_mac_addr_is_valid_sta(mac_addr))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid sta_mac_address");
+        return;
+    }
+    emmet_pack_basic_rsp(raw_rsp,
+                         EMMET__STATUS_CODE__NOT_SUPPORTED,
+                         "Deauthenticating is not implemented yet in mmwlan");
+}
+
+static void handle_ap_send_addba_req(struct emmet_raw_rsp *raw_rsp,
+                                     Emmet__CapiApSendAddbaReqCmd *cmd)
+{
+    uint8_t mac_addr[MMWLAN_MAC_ADDR_LEN];
+    uint8_t tid = 0;
+    bool arg_received;
+    int value;
+
+    if (!parse_integer_argument(cmd->tid, &value, 0, 15, &arg_received))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid value %s for command %s",
+                             cmd->tid,
+                             "tid");
+        return;
+    }
+    if (arg_received)
+    {
+        tid = value;
+    }
+
+    if (!mm_str_to_mac_addr(cmd->sta_mac_address, mac_addr) || !mm_mac_addr_is_valid_sta(mac_addr))
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__INVALID_ARGUMENT,
+                             "Invalid sta_mac_address");
+        return;
+    }
+
+    struct morse_cmd_req_iot_send_addba command =
+        MORSE_COMMAND_INIT(command, MORSE_CMD_ID_IOT_SEND_ADDBA, MMDRV_VIF_ID_INVALID, .tid = tid);
+    memcpy(command.mac_addr.octet, mac_addr, MMWLAN_MAC_ADDR_LEN);
+
+    enum mmwlan_status result =
+        mmwlan_ate_execute_command((uint8_t *)&command, sizeof(command), NULL, NULL);
+    if (result == MMWLAN_INVALID_ARGUMENT)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__NOT_SUPPORTED,
+                             "Unsupported value %s for command %s",
+                             cmd->tid,
+                             "tid");
+        return;
+    }
+    if (result != MMWLAN_SUCCESS)
+    {
+        emmet_pack_basic_rsp(raw_rsp,
+                             EMMET__STATUS_CODE__OTHER_ERROR,
+                             "Failed to execute ap_send_addba_req");
+        return;
+    }
+
+    emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__SUCCESS, NULL);
+}
+
+static void handle_ap_set_radius(struct emmet_raw_rsp *raw_rsp, Emmet__CapiApSetRadiusCmd *cmd)
+{
+    MM_UNUSED(cmd);
+    emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__NOT_SUPPORTED, "Not implemented yet");
+}
+
+static void handle_ap_set_pmf(struct emmet_raw_rsp *raw_rsp, Emmet__CapiApSetPmfCmd *cmd)
+{
+    MM_UNUSED(cmd);
+    emmet_pack_basic_rsp(raw_rsp, EMMET__STATUS_CODE__NOT_SUPPORTED, "Not implemented yet");
+}
+
 void emmet_handle_capicmd(struct emmet_raw_rsp *raw_rsp, Emmet__CapiCmd *capicmd)
 {
     switch (capicmd->cmd_case)
@@ -1865,6 +2814,46 @@ void emmet_handle_capicmd(struct emmet_raw_rsp *raw_rsp, Emmet__CapiCmd *capicmd
 
         case EMMET__CAPI_CMD__CMD_TRAFFIC_AGENT_RECEIVE_STOP:
             handle_traffic_agent_receive_stop(raw_rsp, capicmd->traffic_agent_receive_stop);
+            break;
+
+        case EMMET__CAPI_CMD__CMD_AP_RESET_DEFAULT:
+            handle_ap_reset_default(raw_rsp, capicmd->ap_reset_default);
+            break;
+
+        case EMMET__CAPI_CMD__CMD_AP_SET_WIRELESS:
+            handle_ap_set_wireless(raw_rsp, capicmd->ap_set_wireless);
+            break;
+
+        case EMMET__CAPI_CMD__CMD_AP_SET_SECURITY:
+            handle_ap_set_security(raw_rsp, capicmd->ap_set_security);
+            break;
+
+        case EMMET__CAPI_CMD__CMD_AP_CONFIG_COMMIT:
+            handle_ap_config_commit(raw_rsp, capicmd->ap_config_commit);
+            break;
+
+        case EMMET__CAPI_CMD__CMD_AP_GET_MAC_ADDRESS:
+            handle_ap_get_mac_address(raw_rsp, capicmd->ap_get_mac_address);
+            break;
+
+        case EMMET__CAPI_CMD__CMD_AP_SET_RFEATURE:
+            handle_ap_set_rfeature(raw_rsp, capicmd->ap_set_rfeature);
+            break;
+
+        case EMMET__CAPI_CMD__CMD_AP_DEAUTH_STA:
+            handle_ap_deauth_sta(raw_rsp, capicmd->ap_deauth_sta);
+            break;
+
+        case EMMET__CAPI_CMD__CMD_AP_SEND_ADDBA_REQ:
+            handle_ap_send_addba_req(raw_rsp, capicmd->ap_send_addba_req);
+            break;
+
+        case EMMET__CAPI_CMD__CMD_AP_SET_RADIUS:
+            handle_ap_set_radius(raw_rsp, capicmd->ap_set_radius);
+            break;
+
+        case EMMET__CAPI_CMD__CMD_AP_SET_PMF:
+            handle_ap_set_pmf(raw_rsp, capicmd->ap_set_pmf);
             break;
 
         default:

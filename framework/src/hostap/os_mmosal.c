@@ -33,7 +33,7 @@ int os_get_time(struct os_time *t)
 {
     uint32_t now = mmosal_get_time_ms();
     t->sec = now / 1000;
-    t->usec = now % 1000;
+    t->usec = (now % 1000) * 1000;
     return 0;
 }
 
@@ -41,7 +41,7 @@ int os_get_reltime(struct os_reltime *t)
 {
     uint32_t now = mmosal_get_time_ms();
     t->sec = now / 1000;
-    t->usec = now % 1000;
+    t->usec = (now % 1000) * 1000;
     return 0;
 }
 

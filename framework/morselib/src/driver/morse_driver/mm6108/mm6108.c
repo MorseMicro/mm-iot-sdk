@@ -179,7 +179,7 @@ static void update_pager_bypass_tx_status_addr(
     struct driver_data *driverd,
     struct extended_host_table_pager_bypass_tx_status *bypass)
 {
-    driverd->chip_if->bypass.tx_status.location = le32toh(bypass->tx_status_buffer_addr);
+    driverd->chip_if.bypass.tx_status.location = le32toh(bypass->tx_status_buffer_addr);
     MMLOG_INF("TX Status pager bypass enabled: buffer addr 0x%08lx\n",
               le32toh(bypass->tx_status_buffer_addr));
 }
@@ -188,7 +188,7 @@ static void update_pager_bypass_cmd_resp_addr(
     struct driver_data *driverd,
     struct extended_host_table_pager_bypass_cmd_resp *bypass)
 {
-    driverd->chip_if->bypass.cmd_resp.location = le32toh(bypass->cmd_resp_buffer_addr);
+    driverd->chip_if.bypass.cmd_resp.location = le32toh(bypass->cmd_resp_buffer_addr);
     MMLOG_INF("Cmd response pager bypass enabled: buffer addr 0x%08lx\n",
               le32toh(bypass->cmd_resp_buffer_addr));
 }
@@ -197,7 +197,7 @@ static void update_validate_skb_checksum(
     struct driver_data *driverd,
     struct extended_host_table_insert_skb_checksum *validate_checksum)
 {
-    driverd->chip_if->validate_skb_checksum = validate_checksum->insert_and_validate_checksum;
+    driverd->chip_if.validate_skb_checksum = validate_checksum->insert_and_validate_checksum;
     MMLOG_DBG("Validate checksum inserted by fw %s\n",
               validate_checksum->insert_and_validate_checksum ? "enabled" : "disabled");
 }
@@ -205,12 +205,13 @@ static void update_validate_skb_checksum(
 static void update_pager_pkt_memory(struct driver_data *driverd,
                                     struct extended_host_table_pager_pkt_memory *pkt_memory)
 {
-    MMOSAL_ASSERT(driverd != NULL && driverd->chip_if != NULL);
+    MMOSAL_ASSERT(driverd != NULL);
 
-    driverd->chip_if->pkt_memory.base_addr = le32toh(pkt_memory->base_addr);
-    driverd->chip_if->pkt_memory.page_len = pkt_memory->page_len;
-    driverd->chip_if->pkt_memory.page_len_reserved = pkt_memory->page_len_reserved;
-    driverd->chip_if->pkt_memory.num = pkt_memory->num;
+    driverd->chip_if.pkt_memory.base_addr = le32toh(pkt_memory->base_addr);
+    driverd->chip_if.pkt_memory.page_len = pkt_memory->page_len;
+    driverd->chip_if.pkt_memory.page_len_reserved = pkt_memory->page_len_reserved;
+    driverd->chip_if.pkt_memory.num = pkt_memory->num;
+    MMOSAL_ASSERT(pkt_memory->num);
 }
 
 static bool mm610x_ext_host_parse_tlv(struct driver_data *driverd,
@@ -285,16 +286,15 @@ static const struct morse_hw_regs mm6108_regs = {
 const struct mmhal_chip mmhal_mm6108 = {
     .regs = &mm6108_regs,
     .ops = &morse_pageset_hw_ops,
+    .get_hw_version = mm610x_get_hw_version,
     .get_ps_wakeup_delay_ms = mm610x_get_wakeup_delay_ms,
-    .digital_reset = mm610x_digital_reset,
     .enable_sdio_burst_mode = mm610x_enable_burst_mode,
     .get_board_type = mm610x_read_board_type,
     .xtal_init = mm610x_xtal_init,
-    .get_hw_version = mm610x_get_hw_version,
+    .digital_reset = mm610x_digital_reset,
     .ext_host_parse_tlv = mm610x_ext_host_parse_tlv,
-    .board_type_max_value = MM610X_BOARD_TYPE_MAX_VALUE,
+    .bus_double_read = true,
     .warm_boot_delay_ms = 15,
     .xtal_init_sdio_trans_delay_ms = 2,
-    .bus_double_read = true,
     .valid_chip_ids = { MM6108A0_ID, MM6108A1_ID, MM6108A2_ID, CHIP_ID_END },
 };

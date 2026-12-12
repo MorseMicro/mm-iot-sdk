@@ -1,7 +1,6 @@
 var searchData=
 [
-  ['task_20_28thread_29_20management_0',['Task (thread) management',['../group__MMOSAL__TASKS.html',1,'']]],
-  ['time_1',['Time',['../group__MMOSAL__TIME.html',1,'']]],
-  ['timers_2',['Timers',['../group__MMOSAL__TIMER.html',1,'']]],
-  ['tls_20configuration_20variables_3',['tls configuration variables',['../group__MMAGIC__CONTROLLER__TLS__CONFIG.html',1,'']]]
+  ['network_20time_20protocol_0',['Module ntp: Network Time Protocol.',['../group__MMAGIC__CONTROLLER__NTP.html',1,'']]],
+  ['ntp_20configuration_20variables_1',['ntp configuration variables',['../group__MMAGIC__CONTROLLER__NTP__CONFIG.html',1,'']]],
+  ['ntp_3a_20network_20time_20protocol_2',['Module ntp: Network Time Protocol.',['../group__MMAGIC__CONTROLLER__NTP.html',1,'']]]
 ];

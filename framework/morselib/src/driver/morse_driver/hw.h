@@ -169,8 +169,6 @@ struct mmhal_chip
 
     int (*get_board_type)(struct driver_data *driverd);
 
-    int (*pre_load_prepare)(struct driver_data *driverd);
-
     void (*xtal_init)(struct driver_data *driverd);
 
     int (*digital_reset)(struct driver_data *driverd);
@@ -179,12 +177,6 @@ struct mmhal_chip
 
     bool bus_double_read;
 
-    uint32_t board_type_max_value;
-    uint32_t fw_count;
-    uint32_t mm_reset_gpio;
-    uint32_t mm_wake_gpio;
-    uint32_t mm_ps_async_gpio;
-    uint32_t mm_spi_irq_gpio;
     uint32_t warm_boot_delay_ms;
     uint32_t xtal_init_sdio_trans_delay_ms;
     uint32_t valid_chip_ids[];
@@ -199,8 +191,6 @@ void morse_hw_toggle_aon_latch(struct driver_data *driverd);
 void morse_xtal_init_delay(void);
 
 bool morse_hw_is_memory(struct driver_data *driverd, uint32_t addr);
-
-bool is_efuse_xtal_wait_supported(struct driver_data *driverd);
 
 bool morse_hw_is_valid_chip_id(uint32_t chip_id, const uint32_t *valid_chip_ids);
 

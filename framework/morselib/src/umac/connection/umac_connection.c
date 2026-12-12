@@ -202,13 +202,17 @@ enum mmwlan_status umac_connection_start_dpp(struct umac_data *umacd,
         return status;
     }
 
+    data->dpp_event_cb = args->dpp_event_cb;
+    data->dpp_event_cb_arg = args->dpp_event_cb_arg;
+    data->dpp_mode = args->mode;
+
     if (args->mode == MMWLAN_DPP_MODE_QR_ENROLLEE)
     {
         int bootstrap_id = -1;
         status = umac_supp_dpp_qr_enrollee_start(umacd, &args->qr, &bootstrap_id);
         if (status != MMWLAN_SUCCESS)
         {
-            return status;
+            goto error;
         }
         data->dpp_bootstrap_id = (int32_t)bootstrap_id;
     }
@@ -217,18 +221,19 @@ enum mmwlan_status umac_connection_start_dpp(struct umac_data *umacd,
         status = umac_supp_dpp_push_button(umacd);
         if (status != MMWLAN_SUCCESS)
         {
-            return status;
+            goto error;
         }
     }
-
-    data->dpp_event_cb = args->dpp_event_cb;
-    data->dpp_event_cb_arg = args->dpp_event_cb_arg;
-    data->dpp_mode = args->mode;
 
     umac_ps_set_suspended(umacd, true);
 
     data->mode = UMAC_CONNECTION_MODE_DPP;
     return MMWLAN_SUCCESS;
+
+error:
+    data->dpp_event_cb = NULL;
+    data->dpp_event_cb_arg = NULL;
+    return status;
 }
 
 enum mmwlan_status umac_connection_stop_dpp(struct umac_data *umacd)
@@ -1970,6 +1975,8 @@ static void connection_fsm_disconnected_entry(struct connection_fsm_instance *in
         umac_sta_data_set_peer_addr(data->stad, mac_addr_zero);
         umac_ba_deinit(data->stad);
         umac_connection_set_drv_qos_cfg_default(umacd);
+        umac_core_cancel_timeout(umacd, umac_connection_assoc_reassoc_req_retry, umacd, NULL);
+        umac_connection_clear_cache_assoc_req(data);
 
         umac_ps_set_suspended(umacd, false);
     }

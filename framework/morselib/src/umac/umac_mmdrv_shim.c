@@ -196,6 +196,35 @@ static void hw_scan_complete_evt_handler(struct umac_data *umacd, const struct u
     umac_scan_hw_scan_done(umacd, evt->args.hw_scan_done.state);
 }
 
+static void ndp_probe_req_evt_handler(struct umac_data *umacd, const struct umac_evt *evt)
+{
+#if !(defined(MMWLAN_AP_DISABLED) && MMWLAN_AP_DISABLED)
+    umac_ap_handle_ndp_probe_req(umacd,
+                                 evt->args.ndp_probe_req.vif_id,
+                                 evt->args.ndp_probe_req.bw_mhz,
+                                 evt->args.ndp_probe_req.is_pv1);
+#else
+    MM_UNUSED(umacd);
+    MM_UNUSED(evt);
+#endif
+}
+
+void mmdrv_host_ndp_probe_req_rx(uint16_t vif_id, uint8_t bw_mhz, bool is_pv1)
+{
+    struct umac_data *umacd = umac_data_get_umacd();
+
+    struct umac_evt evt = UMAC_EVT_INIT_ARGS(ndp_probe_req_evt_handler,
+                                             ndp_probe_req,
+                                             .vif_id = vif_id,
+                                             .bw_mhz = bw_mhz,
+                                             .is_pv1 = is_pv1);
+    bool ok = umac_core_evt_queue(umacd, &evt);
+    if (!ok)
+    {
+        MMLOG_WRN("Failed to queue NDP_PROBE_REQ event.\n");
+    }
+}
+
 void mmdrv_host_hw_scan_complete(enum mmwlan_scan_state state)
 {
     struct umac_data *umacd = umac_data_get_umacd();

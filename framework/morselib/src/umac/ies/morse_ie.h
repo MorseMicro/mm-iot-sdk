@@ -24,5 +24,5 @@ void ie_morse_info_build(struct umac_data *umacd, struct consbuf *buf);
 
 const struct dot11_ie_morse_s1g_relay *ie_morse_s1g_relay_find(const uint8_t *ies, size_t ies_len);
 
-void ie_morse_s1g_relay_build(struct umac_data *umacd, struct consbuf *buf);
+void ie_morse_s1g_relay_build(struct umac_data *umacd, struct consbuf *buf, uint8_t depth);
 

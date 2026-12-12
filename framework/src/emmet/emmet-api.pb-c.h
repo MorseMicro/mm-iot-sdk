@@ -168,6 +168,17 @@ typedef struct _Emmet__CapiTrafficAgentSendRsp Emmet__CapiTrafficAgentSendRsp;
 typedef struct _Emmet__CapiTrafficAgentReceiveStartCmd Emmet__CapiTrafficAgentReceiveStartCmd;
 typedef struct _Emmet__CapiTrafficAgentReceiveStopCmd Emmet__CapiTrafficAgentReceiveStopCmd;
 typedef struct _Emmet__CapiTrafficAgentReceiveStopRsp Emmet__CapiTrafficAgentReceiveStopRsp;
+typedef struct _Emmet__CapiApResetDefaultCmd Emmet__CapiApResetDefaultCmd;
+typedef struct _Emmet__CapiApSetWirelessCmd Emmet__CapiApSetWirelessCmd;
+typedef struct _Emmet__CapiApSetSecurityCmd Emmet__CapiApSetSecurityCmd;
+typedef struct _Emmet__CapiApConfigCommitCmd Emmet__CapiApConfigCommitCmd;
+typedef struct _Emmet__CapiApGetMacAddressCmd Emmet__CapiApGetMacAddressCmd;
+typedef struct _Emmet__CapiApGetMacAddressRsp Emmet__CapiApGetMacAddressRsp;
+typedef struct _Emmet__CapiApSetRfeatureCmd Emmet__CapiApSetRfeatureCmd;
+typedef struct _Emmet__CapiApDeauthStaCmd Emmet__CapiApDeauthStaCmd;
+typedef struct _Emmet__CapiApSendAddbaReqCmd Emmet__CapiApSendAddbaReqCmd;
+typedef struct _Emmet__CapiApSetRadiusCmd Emmet__CapiApSetRadiusCmd;
+typedef struct _Emmet__CapiApSetPmfCmd Emmet__CapiApSetPmfCmd;
 typedef struct _Emmet__CapiCmd Emmet__CapiCmd;
 typedef struct _Emmet__CapiRsp Emmet__CapiRsp;
 typedef struct _Emmet__CfgReadCmd Emmet__CfgReadCmd;
@@ -980,10 +991,11 @@ struct  _Emmet__SetMcsOverrideCmd
 {
   ProtobufCMessage base;
   int32_t mcs;
+  int32_t bandwidth;
 };
 #define EMMET__SET_MCS_OVERRIDE_CMD__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&emmet__set_mcs_override_cmd__descriptor) \
-    , 0 }
+    , 0, 0 }
 
 
 struct  _Emmet__SetRtsThresholdCmd
@@ -1729,10 +1741,12 @@ struct  _Emmet__ApEnableCmd
   uint32_t pri_bw_mhz;
   uint32_t pri_1mhz_chan_idx;
   uint32_t max_stas;
+  uint32_t op_bw_mhz;
+  protobuf_c_boolean client_isolation;
 };
 #define EMMET__AP_ENABLE_CMD__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&emmet__ap_enable_cmd__descriptor) \
-    , {0,NULL}, {0,NULL}, EMMET__WLAN_SECURITY_TYPE__NO_SECURITY, {0,NULL}, EMMET__WLAN_PMF_MODE__PMF_REQUIRED, 0,NULL, 0, 0, 0, 0, 0, 0, 0 }
+    , {0,NULL}, {0,NULL}, EMMET__WLAN_SECURITY_TYPE__NO_SECURITY, {0,NULL}, EMMET__WLAN_PMF_MODE__PMF_REQUIRED, 0,NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
 
 
 struct  _Emmet__ApDisableCmd
@@ -2473,6 +2487,260 @@ struct  _Emmet__CapiTrafficAgentReceiveStopRsp
     , 0, 0, 0, 0, 0, 0 }
 
 
+struct  _Emmet__CapiApResetDefaultCmd
+{
+  ProtobufCMessage base;
+  char *name;
+  char *program;
+  char *type;
+  char *interface;
+};
+#define EMMET__CAPI_AP_RESET_DEFAULT_CMD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&emmet__capi_ap_reset_default_cmd__descriptor) \
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string }
+
+
+struct  _Emmet__CapiApSetWirelessCmd
+{
+  ProtobufCMessage base;
+  char *addba_reject;
+  char *advcolocbssids;
+  char *ampdu;
+  char *amsdu;
+  char *anqp;
+  char *bcnint;
+  char *bss_max_idle;
+  char *bss_max_idle_period;
+  char *bw_sgnl;
+  char *channel;
+  char *channelusage;
+  char *countrycode;
+  char *dms;
+  char *domain;
+  char *dtim;
+  char *dyn_bw_sgnl;
+  char *frgmnt;
+  char *ft_ds;
+  char *ft_oa;
+  char *ftminbssidinfo;
+  char *gas_cb_delay;
+  char *gas_frag_thr;
+  char *greenfield;
+  char *hs2;
+  char *ht_tkip;
+  char *infoz;
+  char *interface;
+  char *interworking;
+  char *lci;
+  char *ldpc;
+  char *loccivicaddr;
+  char *loccivicaddrlength;
+  char *loccivicaddrtype;
+  char *mcs_32;
+  char *mcs_fixedrate;
+  char *mcs_mandatory;
+  char *mcs_supported;
+  char *mode;
+  char *mu_ndpa_frameformat;
+  char *mu_txbf;
+  char *multiburstrequest;
+  char *name;
+  char *neibrpt;
+  char *neighapbssid;
+  char *noack;
+  char *nss_mcs_cap;
+  char *offset;
+  char *opchannel;
+  char *p2pcoexistence;
+  char *p2pmgmtbit;
+  char *phytype;
+  char *preauthentication;
+  char *prog;
+  char *program;
+  char *proxy_arp;
+  char *pwr_const;
+  char *pwrsave;
+  char *radio;
+  char *radiomsnt;
+  char *rifs_test;
+  char *rmenabledcapbitmap;
+  char *rrm;
+  char *rts;
+  char *sgi20;
+  char *sgi40;
+  char *sgi80;
+  char *spatial_rx_stream;
+  char *spatial_tx_stream;
+  char *spectrummgt;
+  char *ssid;
+  char *stbc_rx;
+  char *stbc_tx;
+  char *tdlschswitchprohibit;
+  char *tdlsprohibit;
+  char *tm_support;
+  char *txbf;
+  char *vht_tkip;
+  char *vht_wep;
+  char *widebwchnl;
+  char *width;
+  char *width_scan;
+  char *wlan_tag;
+  char *wme;
+  char *wmmps;
+  char *zero_crc;
+  char *cca_primary_channel;
+  char *cca_secondary_channel;
+  char *sta_type_support;
+  char *tim_blkctrl_ecmode;
+  char *bss_color;
+  char *ctrlresp_1mhz_preamble;
+  char *dup_1mhz_supt;
+  char *ndp_probing_support;
+  char *s1g_opt_prim_chn;
+  char *sgi;
+  char *twt_respsupport;
+  char *unscaled_interval;
+  char *usf;
+  char *long_gi;
+};
+#define EMMET__CAPI_AP_SET_WIRELESS_CMD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&emmet__capi_ap_set_wireless_cmd__descriptor) \
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string }
+
+
+struct  _Emmet__CapiApSetSecurityCmd
+{
+  ProtobufCMessage base;
+  char *encrypt;
+  char *interface;
+  char *keymgnt;
+  char *name;
+  char *pmf;
+  char *preauthentication;
+  char *psk;
+  char *sha256ad;
+  char *ssid;
+  char *wepkey;
+  char *wlan_tag;
+  char *sae_pwe;
+  char *reflection;
+  char *invalidsaeelement;
+  char *ecgroupid;
+  char *akmsuitetype;
+  char *groupcipher;
+  char *pairwisecipher;
+  char *saepasswords;
+};
+#define EMMET__CAPI_AP_SET_SECURITY_CMD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&emmet__capi_ap_set_security_cmd__descriptor) \
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string }
+
+
+struct  _Emmet__CapiApConfigCommitCmd
+{
+  ProtobufCMessage base;
+  char *name;
+};
+#define EMMET__CAPI_AP_CONFIG_COMMIT_CMD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&emmet__capi_ap_config_commit_cmd__descriptor) \
+    , (char *)protobuf_c_empty_string }
+
+
+struct  _Emmet__CapiApGetMacAddressCmd
+{
+  ProtobufCMessage base;
+  char *interface;
+  char *name;
+  char *wlan_tag;
+};
+#define EMMET__CAPI_AP_GET_MAC_ADDRESS_CMD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&emmet__capi_ap_get_mac_address_cmd__descriptor) \
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string }
+
+
+struct  _Emmet__CapiApGetMacAddressRsp
+{
+  ProtobufCMessage base;
+  char *mac;
+};
+#define EMMET__CAPI_AP_GET_MAC_ADDRESS_RSP__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&emmet__capi_ap_get_mac_address_rsp__descriptor) \
+    , (char *)protobuf_c_empty_string }
+
+
+struct  _Emmet__CapiApSetRfeatureCmd
+{
+  ProtobufCMessage base;
+  char *chnum_band;
+  char *cts_width;
+  char *name;
+  char *ndpa_stainfo_mac;
+  char *nss_mcs_opt;
+  char *opt_md_notif_ie;
+  char *program;
+  char *rts_force;
+  char *txbandwidth;
+  char *type;
+  char *interface;
+  char *response_indication;
+  char *chnum_prim_chn;
+  char *usf;
+};
+#define EMMET__CAPI_AP_SET_RFEATURE_CMD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&emmet__capi_ap_set_rfeature_cmd__descriptor) \
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string }
+
+
+struct  _Emmet__CapiApDeauthStaCmd
+{
+  ProtobufCMessage base;
+  char *name;
+  char *sta_mac_address;
+};
+#define EMMET__CAPI_AP_DEAUTH_STA_CMD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&emmet__capi_ap_deauth_sta_cmd__descriptor) \
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string }
+
+
+struct  _Emmet__CapiApSendAddbaReqCmd
+{
+  ProtobufCMessage base;
+  char *name;
+  char *sta_mac_address;
+  char *tid;
+};
+#define EMMET__CAPI_AP_SEND_ADDBA_REQ_CMD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&emmet__capi_ap_send_addba_req_cmd__descriptor) \
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string }
+
+
+struct  _Emmet__CapiApSetRadiusCmd
+{
+  ProtobufCMessage base;
+  char *ipaddr;
+  char *name;
+  char *password;
+  char *port;
+  char *wlan_tag;
+  char *interface;
+};
+#define EMMET__CAPI_AP_SET_RADIUS_CMD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&emmet__capi_ap_set_radius_cmd__descriptor) \
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string }
+
+
+struct  _Emmet__CapiApSetPmfCmd
+{
+  ProtobufCMessage base;
+  char *interface;
+  char *name;
+  char *pmf;
+};
+#define EMMET__CAPI_AP_SET_PMF_CMD__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&emmet__capi_ap_set_pmf_cmd__descriptor) \
+    , (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string, (char *)protobuf_c_empty_string }
+
+
 typedef enum {
   EMMET__CAPI_CMD__CMD__NOT_SET = 0,
   EMMET__CAPI_CMD__CMD_DEVICE_GET_INFO = 1,
@@ -2501,7 +2769,17 @@ typedef enum {
   EMMET__CAPI_CMD__CMD_TRAFFIC_AGENT_SEND = 24,
   EMMET__CAPI_CMD__CMD_TRAFFIC_AGENT_RECEIVE_START = 25,
   EMMET__CAPI_CMD__CMD_TRAFFIC_AGENT_RECEIVE_STOP = 26,
-  EMMET__CAPI_CMD__CMD_STA_SET_STATIC_ARP = 27
+  EMMET__CAPI_CMD__CMD_STA_SET_STATIC_ARP = 27,
+  EMMET__CAPI_CMD__CMD_AP_RESET_DEFAULT = 28,
+  EMMET__CAPI_CMD__CMD_AP_SET_WIRELESS = 29,
+  EMMET__CAPI_CMD__CMD_AP_SET_SECURITY = 30,
+  EMMET__CAPI_CMD__CMD_AP_CONFIG_COMMIT = 31,
+  EMMET__CAPI_CMD__CMD_AP_GET_MAC_ADDRESS = 32,
+  EMMET__CAPI_CMD__CMD_AP_SET_RFEATURE = 33,
+  EMMET__CAPI_CMD__CMD_AP_DEAUTH_STA = 34,
+  EMMET__CAPI_CMD__CMD_AP_SEND_ADDBA_REQ = 35,
+  EMMET__CAPI_CMD__CMD_AP_SET_RADIUS = 36,
+  EMMET__CAPI_CMD__CMD_AP_SET_PMF = 37
     PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(EMMET__CAPI_CMD__CMD)
 } Emmet__CapiCmd__CmdCase;
 
@@ -2537,6 +2815,16 @@ struct  _Emmet__CapiCmd
     Emmet__CapiTrafficAgentReceiveStartCmd *traffic_agent_receive_start;
     Emmet__CapiTrafficAgentReceiveStopCmd *traffic_agent_receive_stop;
     Emmet__CapiStaSetIpConfigCmd *sta_set_static_arp;
+    Emmet__CapiApResetDefaultCmd *ap_reset_default;
+    Emmet__CapiApSetWirelessCmd *ap_set_wireless;
+    Emmet__CapiApSetSecurityCmd *ap_set_security;
+    Emmet__CapiApConfigCommitCmd *ap_config_commit;
+    Emmet__CapiApGetMacAddressCmd *ap_get_mac_address;
+    Emmet__CapiApSetRfeatureCmd *ap_set_rfeature;
+    Emmet__CapiApDeauthStaCmd *ap_deauth_sta;
+    Emmet__CapiApSendAddbaReqCmd *ap_send_addba_req;
+    Emmet__CapiApSetRadiusCmd *ap_set_radius;
+    Emmet__CapiApSetPmfCmd *ap_set_pmf;
   };
 };
 #define EMMET__CAPI_CMD__INIT \
@@ -2557,7 +2845,8 @@ typedef enum {
   EMMET__CAPI_RSP__RSP_TRAFFIC_STOP_PING = 22,
   EMMET__CAPI_RSP__RSP_TRAFFIC_AGENT_CONFIG = 23,
   EMMET__CAPI_RSP__RSP_TRAFFIC_AGENT_SEND = 24,
-  EMMET__CAPI_RSP__RSP_TRAFFIC_AGENT_RECEIVE_STOP = 26
+  EMMET__CAPI_RSP__RSP_TRAFFIC_AGENT_RECEIVE_STOP = 26,
+  EMMET__CAPI_RSP__RSP_AP_GET_MAC_ADDRESS = 32
     PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(EMMET__CAPI_RSP__RSP)
 } Emmet__CapiRsp__RspCase;
 
@@ -2578,6 +2867,7 @@ struct  _Emmet__CapiRsp
     Emmet__CapiTrafficAgentConfigRsp *traffic_agent_config;
     Emmet__CapiTrafficAgentSendRsp *traffic_agent_send;
     Emmet__CapiTrafficAgentReceiveStopRsp *traffic_agent_receive_stop;
+    Emmet__CapiApGetMacAddressRsp *ap_get_mac_address;
   };
 };
 #define EMMET__CAPI_RSP__INIT \
@@ -5944,6 +6234,215 @@ Emmet__CapiTrafficAgentReceiveStopRsp *
 void   emmet__capi_traffic_agent_receive_stop_rsp__free_unpacked
                      (Emmet__CapiTrafficAgentReceiveStopRsp *message,
                       ProtobufCAllocator *allocator);
+/* Emmet__CapiApResetDefaultCmd methods */
+void   emmet__capi_ap_reset_default_cmd__init
+                     (Emmet__CapiApResetDefaultCmd         *message);
+size_t emmet__capi_ap_reset_default_cmd__get_packed_size
+                     (const Emmet__CapiApResetDefaultCmd   *message);
+size_t emmet__capi_ap_reset_default_cmd__pack
+                     (const Emmet__CapiApResetDefaultCmd   *message,
+                      uint8_t             *out);
+size_t emmet__capi_ap_reset_default_cmd__pack_to_buffer
+                     (const Emmet__CapiApResetDefaultCmd   *message,
+                      ProtobufCBuffer     *buffer);
+Emmet__CapiApResetDefaultCmd *
+       emmet__capi_ap_reset_default_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   emmet__capi_ap_reset_default_cmd__free_unpacked
+                     (Emmet__CapiApResetDefaultCmd *message,
+                      ProtobufCAllocator *allocator);
+/* Emmet__CapiApSetWirelessCmd methods */
+void   emmet__capi_ap_set_wireless_cmd__init
+                     (Emmet__CapiApSetWirelessCmd         *message);
+size_t emmet__capi_ap_set_wireless_cmd__get_packed_size
+                     (const Emmet__CapiApSetWirelessCmd   *message);
+size_t emmet__capi_ap_set_wireless_cmd__pack
+                     (const Emmet__CapiApSetWirelessCmd   *message,
+                      uint8_t             *out);
+size_t emmet__capi_ap_set_wireless_cmd__pack_to_buffer
+                     (const Emmet__CapiApSetWirelessCmd   *message,
+                      ProtobufCBuffer     *buffer);
+Emmet__CapiApSetWirelessCmd *
+       emmet__capi_ap_set_wireless_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   emmet__capi_ap_set_wireless_cmd__free_unpacked
+                     (Emmet__CapiApSetWirelessCmd *message,
+                      ProtobufCAllocator *allocator);
+/* Emmet__CapiApSetSecurityCmd methods */
+void   emmet__capi_ap_set_security_cmd__init
+                     (Emmet__CapiApSetSecurityCmd         *message);
+size_t emmet__capi_ap_set_security_cmd__get_packed_size
+                     (const Emmet__CapiApSetSecurityCmd   *message);
+size_t emmet__capi_ap_set_security_cmd__pack
+                     (const Emmet__CapiApSetSecurityCmd   *message,
+                      uint8_t             *out);
+size_t emmet__capi_ap_set_security_cmd__pack_to_buffer
+                     (const Emmet__CapiApSetSecurityCmd   *message,
+                      ProtobufCBuffer     *buffer);
+Emmet__CapiApSetSecurityCmd *
+       emmet__capi_ap_set_security_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   emmet__capi_ap_set_security_cmd__free_unpacked
+                     (Emmet__CapiApSetSecurityCmd *message,
+                      ProtobufCAllocator *allocator);
+/* Emmet__CapiApConfigCommitCmd methods */
+void   emmet__capi_ap_config_commit_cmd__init
+                     (Emmet__CapiApConfigCommitCmd         *message);
+size_t emmet__capi_ap_config_commit_cmd__get_packed_size
+                     (const Emmet__CapiApConfigCommitCmd   *message);
+size_t emmet__capi_ap_config_commit_cmd__pack
+                     (const Emmet__CapiApConfigCommitCmd   *message,
+                      uint8_t             *out);
+size_t emmet__capi_ap_config_commit_cmd__pack_to_buffer
+                     (const Emmet__CapiApConfigCommitCmd   *message,
+                      ProtobufCBuffer     *buffer);
+Emmet__CapiApConfigCommitCmd *
+       emmet__capi_ap_config_commit_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   emmet__capi_ap_config_commit_cmd__free_unpacked
+                     (Emmet__CapiApConfigCommitCmd *message,
+                      ProtobufCAllocator *allocator);
+/* Emmet__CapiApGetMacAddressCmd methods */
+void   emmet__capi_ap_get_mac_address_cmd__init
+                     (Emmet__CapiApGetMacAddressCmd         *message);
+size_t emmet__capi_ap_get_mac_address_cmd__get_packed_size
+                     (const Emmet__CapiApGetMacAddressCmd   *message);
+size_t emmet__capi_ap_get_mac_address_cmd__pack
+                     (const Emmet__CapiApGetMacAddressCmd   *message,
+                      uint8_t             *out);
+size_t emmet__capi_ap_get_mac_address_cmd__pack_to_buffer
+                     (const Emmet__CapiApGetMacAddressCmd   *message,
+                      ProtobufCBuffer     *buffer);
+Emmet__CapiApGetMacAddressCmd *
+       emmet__capi_ap_get_mac_address_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   emmet__capi_ap_get_mac_address_cmd__free_unpacked
+                     (Emmet__CapiApGetMacAddressCmd *message,
+                      ProtobufCAllocator *allocator);
+/* Emmet__CapiApGetMacAddressRsp methods */
+void   emmet__capi_ap_get_mac_address_rsp__init
+                     (Emmet__CapiApGetMacAddressRsp         *message);
+size_t emmet__capi_ap_get_mac_address_rsp__get_packed_size
+                     (const Emmet__CapiApGetMacAddressRsp   *message);
+size_t emmet__capi_ap_get_mac_address_rsp__pack
+                     (const Emmet__CapiApGetMacAddressRsp   *message,
+                      uint8_t             *out);
+size_t emmet__capi_ap_get_mac_address_rsp__pack_to_buffer
+                     (const Emmet__CapiApGetMacAddressRsp   *message,
+                      ProtobufCBuffer     *buffer);
+Emmet__CapiApGetMacAddressRsp *
+       emmet__capi_ap_get_mac_address_rsp__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   emmet__capi_ap_get_mac_address_rsp__free_unpacked
+                     (Emmet__CapiApGetMacAddressRsp *message,
+                      ProtobufCAllocator *allocator);
+/* Emmet__CapiApSetRfeatureCmd methods */
+void   emmet__capi_ap_set_rfeature_cmd__init
+                     (Emmet__CapiApSetRfeatureCmd         *message);
+size_t emmet__capi_ap_set_rfeature_cmd__get_packed_size
+                     (const Emmet__CapiApSetRfeatureCmd   *message);
+size_t emmet__capi_ap_set_rfeature_cmd__pack
+                     (const Emmet__CapiApSetRfeatureCmd   *message,
+                      uint8_t             *out);
+size_t emmet__capi_ap_set_rfeature_cmd__pack_to_buffer
+                     (const Emmet__CapiApSetRfeatureCmd   *message,
+                      ProtobufCBuffer     *buffer);
+Emmet__CapiApSetRfeatureCmd *
+       emmet__capi_ap_set_rfeature_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   emmet__capi_ap_set_rfeature_cmd__free_unpacked
+                     (Emmet__CapiApSetRfeatureCmd *message,
+                      ProtobufCAllocator *allocator);
+/* Emmet__CapiApDeauthStaCmd methods */
+void   emmet__capi_ap_deauth_sta_cmd__init
+                     (Emmet__CapiApDeauthStaCmd         *message);
+size_t emmet__capi_ap_deauth_sta_cmd__get_packed_size
+                     (const Emmet__CapiApDeauthStaCmd   *message);
+size_t emmet__capi_ap_deauth_sta_cmd__pack
+                     (const Emmet__CapiApDeauthStaCmd   *message,
+                      uint8_t             *out);
+size_t emmet__capi_ap_deauth_sta_cmd__pack_to_buffer
+                     (const Emmet__CapiApDeauthStaCmd   *message,
+                      ProtobufCBuffer     *buffer);
+Emmet__CapiApDeauthStaCmd *
+       emmet__capi_ap_deauth_sta_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   emmet__capi_ap_deauth_sta_cmd__free_unpacked
+                     (Emmet__CapiApDeauthStaCmd *message,
+                      ProtobufCAllocator *allocator);
+/* Emmet__CapiApSendAddbaReqCmd methods */
+void   emmet__capi_ap_send_addba_req_cmd__init
+                     (Emmet__CapiApSendAddbaReqCmd         *message);
+size_t emmet__capi_ap_send_addba_req_cmd__get_packed_size
+                     (const Emmet__CapiApSendAddbaReqCmd   *message);
+size_t emmet__capi_ap_send_addba_req_cmd__pack
+                     (const Emmet__CapiApSendAddbaReqCmd   *message,
+                      uint8_t             *out);
+size_t emmet__capi_ap_send_addba_req_cmd__pack_to_buffer
+                     (const Emmet__CapiApSendAddbaReqCmd   *message,
+                      ProtobufCBuffer     *buffer);
+Emmet__CapiApSendAddbaReqCmd *
+       emmet__capi_ap_send_addba_req_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   emmet__capi_ap_send_addba_req_cmd__free_unpacked
+                     (Emmet__CapiApSendAddbaReqCmd *message,
+                      ProtobufCAllocator *allocator);
+/* Emmet__CapiApSetRadiusCmd methods */
+void   emmet__capi_ap_set_radius_cmd__init
+                     (Emmet__CapiApSetRadiusCmd         *message);
+size_t emmet__capi_ap_set_radius_cmd__get_packed_size
+                     (const Emmet__CapiApSetRadiusCmd   *message);
+size_t emmet__capi_ap_set_radius_cmd__pack
+                     (const Emmet__CapiApSetRadiusCmd   *message,
+                      uint8_t             *out);
+size_t emmet__capi_ap_set_radius_cmd__pack_to_buffer
+                     (const Emmet__CapiApSetRadiusCmd   *message,
+                      ProtobufCBuffer     *buffer);
+Emmet__CapiApSetRadiusCmd *
+       emmet__capi_ap_set_radius_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   emmet__capi_ap_set_radius_cmd__free_unpacked
+                     (Emmet__CapiApSetRadiusCmd *message,
+                      ProtobufCAllocator *allocator);
+/* Emmet__CapiApSetPmfCmd methods */
+void   emmet__capi_ap_set_pmf_cmd__init
+                     (Emmet__CapiApSetPmfCmd         *message);
+size_t emmet__capi_ap_set_pmf_cmd__get_packed_size
+                     (const Emmet__CapiApSetPmfCmd   *message);
+size_t emmet__capi_ap_set_pmf_cmd__pack
+                     (const Emmet__CapiApSetPmfCmd   *message,
+                      uint8_t             *out);
+size_t emmet__capi_ap_set_pmf_cmd__pack_to_buffer
+                     (const Emmet__CapiApSetPmfCmd   *message,
+                      ProtobufCBuffer     *buffer);
+Emmet__CapiApSetPmfCmd *
+       emmet__capi_ap_set_pmf_cmd__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   emmet__capi_ap_set_pmf_cmd__free_unpacked
+                     (Emmet__CapiApSetPmfCmd *message,
+                      ProtobufCAllocator *allocator);
 /* Emmet__CapiCmd methods */
 void   emmet__capi_cmd__init
                      (Emmet__CapiCmd         *message);
@@ -6842,6 +7341,39 @@ typedef void (*Emmet__CapiTrafficAgentReceiveStopCmd_Closure)
 typedef void (*Emmet__CapiTrafficAgentReceiveStopRsp_Closure)
                  (const Emmet__CapiTrafficAgentReceiveStopRsp *message,
                   void *closure_data);
+typedef void (*Emmet__CapiApResetDefaultCmd_Closure)
+                 (const Emmet__CapiApResetDefaultCmd *message,
+                  void *closure_data);
+typedef void (*Emmet__CapiApSetWirelessCmd_Closure)
+                 (const Emmet__CapiApSetWirelessCmd *message,
+                  void *closure_data);
+typedef void (*Emmet__CapiApSetSecurityCmd_Closure)
+                 (const Emmet__CapiApSetSecurityCmd *message,
+                  void *closure_data);
+typedef void (*Emmet__CapiApConfigCommitCmd_Closure)
+                 (const Emmet__CapiApConfigCommitCmd *message,
+                  void *closure_data);
+typedef void (*Emmet__CapiApGetMacAddressCmd_Closure)
+                 (const Emmet__CapiApGetMacAddressCmd *message,
+                  void *closure_data);
+typedef void (*Emmet__CapiApGetMacAddressRsp_Closure)
+                 (const Emmet__CapiApGetMacAddressRsp *message,
+                  void *closure_data);
+typedef void (*Emmet__CapiApSetRfeatureCmd_Closure)
+                 (const Emmet__CapiApSetRfeatureCmd *message,
+                  void *closure_data);
+typedef void (*Emmet__CapiApDeauthStaCmd_Closure)
+                 (const Emmet__CapiApDeauthStaCmd *message,
+                  void *closure_data);
+typedef void (*Emmet__CapiApSendAddbaReqCmd_Closure)
+                 (const Emmet__CapiApSendAddbaReqCmd *message,
+                  void *closure_data);
+typedef void (*Emmet__CapiApSetRadiusCmd_Closure)
+                 (const Emmet__CapiApSetRadiusCmd *message,
+                  void *closure_data);
+typedef void (*Emmet__CapiApSetPmfCmd_Closure)
+                 (const Emmet__CapiApSetPmfCmd *message,
+                  void *closure_data);
 typedef void (*Emmet__CapiCmd_Closure)
                  (const Emmet__CapiCmd *message,
                   void *closure_data);
@@ -7094,6 +7626,17 @@ extern const ProtobufCMessageDescriptor emmet__capi_traffic_agent_send_rsp__desc
 extern const ProtobufCMessageDescriptor emmet__capi_traffic_agent_receive_start_cmd__descriptor;
 extern const ProtobufCMessageDescriptor emmet__capi_traffic_agent_receive_stop_cmd__descriptor;
 extern const ProtobufCMessageDescriptor emmet__capi_traffic_agent_receive_stop_rsp__descriptor;
+extern const ProtobufCMessageDescriptor emmet__capi_ap_reset_default_cmd__descriptor;
+extern const ProtobufCMessageDescriptor emmet__capi_ap_set_wireless_cmd__descriptor;
+extern const ProtobufCMessageDescriptor emmet__capi_ap_set_security_cmd__descriptor;
+extern const ProtobufCMessageDescriptor emmet__capi_ap_config_commit_cmd__descriptor;
+extern const ProtobufCMessageDescriptor emmet__capi_ap_get_mac_address_cmd__descriptor;
+extern const ProtobufCMessageDescriptor emmet__capi_ap_get_mac_address_rsp__descriptor;
+extern const ProtobufCMessageDescriptor emmet__capi_ap_set_rfeature_cmd__descriptor;
+extern const ProtobufCMessageDescriptor emmet__capi_ap_deauth_sta_cmd__descriptor;
+extern const ProtobufCMessageDescriptor emmet__capi_ap_send_addba_req_cmd__descriptor;
+extern const ProtobufCMessageDescriptor emmet__capi_ap_set_radius_cmd__descriptor;
+extern const ProtobufCMessageDescriptor emmet__capi_ap_set_pmf_cmd__descriptor;
 extern const ProtobufCMessageDescriptor emmet__capi_cmd__descriptor;
 extern const ProtobufCMessageDescriptor emmet__capi_rsp__descriptor;
 extern const ProtobufCMessageDescriptor emmet__cfg_read_cmd__descriptor;

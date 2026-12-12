@@ -50,6 +50,13 @@ struct umac_evt
 
         struct
         {
+            uint16_t vif_id;
+            uint8_t bw_mhz;
+            bool is_pv1;
+        } ndp_probe_req;
+
+        struct
+        {
             uint8_t *command;
             uint32_t command_len;
             uint8_t *response;

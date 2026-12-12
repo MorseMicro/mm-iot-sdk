@@ -178,13 +178,17 @@ struct mmiperf_client_args
     void *report_arg;
     /** Iperf version used to parse packet header. */
     enum iperf_version version;
+    /** Local (source) port to send from. Only applies to UDP iperf tests. If zero then a port
+     *  from an internal range is used, changing on each run. */
+    uint16_t local_port;
 };
 
 /** Initializer for @ref mmiperf_client_args. */
-#define MMIPERF_CLIENT_ARGS_DEFAULT                                                              \
-    {                                                                                            \
-        { 0 }, MMIPERF_DEFAULT_PORT, MMIPERF_DEFAULT_BANDWIDTH, 0, MMIPERF_DEFAULT_AMOUNT, NULL, \
-        NULL,  IPERF_VERSION_2_0_13,                                                             \
+#define MMIPERF_CLIENT_ARGS_DEFAULT                               \
+    {                                                             \
+        { 0 }, MMIPERF_DEFAULT_PORT,   MMIPERF_DEFAULT_BANDWIDTH, \
+        0,     MMIPERF_DEFAULT_AMOUNT, NULL,                      \
+        NULL,  IPERF_VERSION_2_0_13,   0,                         \
     }
 
 /**

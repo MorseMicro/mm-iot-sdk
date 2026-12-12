@@ -1,4 +1,25 @@
 var searchData=
 [
-  ['counting_20semaphores_0',['Counting semaphores',['../group__MMOSAL__SEM.html',1,'']]]
+  ['check_20mmcrc_20api_0',['Morse Micro Cyclic Redundancy Check (mmcrc) API',['../group__MMCRC.html',1,'']]],
+  ['clear_20api_1',['WLAN Vendor Specific IE add / clear API',['../group__MMWLAN__VENDOR__IE__API.html',1,'']]],
+  ['cli_2',['Morse Command Line Interface (CLI)',['../group__MMAGIC__CLI.html',1,'']]],
+  ['cli_20and_20machine_20to_20machine_20interface_20infrastructure_3',['MMAGIC: CLI and Machine-to-Machine interface infrastructure',['../group__MMAGIC.html',1,'']]],
+  ['cli_20common_20api_4',['Morse M2M Agent/CLI Common API',['../group__MMAGIC__AGENT__COMMON.html',1,'']]],
+  ['command_20line_20interface_20cli_5',['Morse Command Line Interface (CLI)',['../group__MMAGIC__CLI.html',1,'']]],
+  ['common_20api_6',['Morse M2M Agent/CLI Common API',['../group__MMAGIC__AGENT__COMMON.html',1,'']]],
+  ['configuration_20store_7',['Morse Micro Persistent Configuration Store',['../group__MMCONFIG.html',1,'']]],
+  ['configuration_20store_20api_8',['Morse Micro Persistent Configuration Store API',['../group__MMCONFIG__API.html',1,'']]],
+  ['configuration_20variables_9',['configuration variables',['../group__MMAGIC__CONTROLLER__IP__CONFIG.html',1,'ip configuration variables'],['../group__MMAGIC__CONTROLLER__IPERF__CONFIG.html',1,'iperf configuration variables'],['../group__MMAGIC__CONTROLLER__MQTT__CONFIG.html',1,'mqtt configuration variables'],['../group__MMAGIC__CONTROLLER__NTP__CONFIG.html',1,'ntp configuration variables'],['../group__MMAGIC__CONTROLLER__PING__CONFIG.html',1,'ping configuration variables'],['../group__MMAGIC__CONTROLLER__TLS__CONFIG.html',1,'tls configuration variables'],['../group__MMAGIC__CONTROLLER__WLAN__CONFIG.html',1,'wlan configuration variables']]],
+  ['connections_20using_10',['Module socket: Socket IO, supports secure connections using',['../group__MMAGIC__CONTROLLER__SOCKET.html',1,'']]],
+  ['control_20api_11',['WLAN General Control API',['../group__MMWLAN__CTRL.html',1,'']]],
+  ['control_20api_20for_20access_20point_20ap_20mode_12',['WLAN Control API for Access Point (AP) mode',['../group__MMWLAN__AP.html',1,'']]],
+  ['control_20api_20for_20device_20provisioning_20protocol_20dpp_13',['WLAN Control API for Device Provisioning Protocol (DPP)',['../group__MMWLAN__DPP.html',1,'']]],
+  ['control_20api_20for_20s1g_20relay_20functionality_14',['WLAN Control API for S1G Relay functionality',['../group__MMWLAN__RELAY.html',1,'']]],
+  ['control_20api_20for_20scan_15',['WLAN Control API for Scan',['../group__MMWLAN__SCAN.html',1,'']]],
+  ['control_20api_20for_20station_20sta_20mode_16',['WLAN Control API for Station (STA) mode',['../group__MMWLAN__STA.html',1,'']]],
+  ['controller_20api_17',['Morse M2M Interface Controller API',['../group__MMAGIC__CONTROLLER.html',1,'']]],
+  ['controller_20data_20link_20api_18',['Morse M2M Interface Controller Data Link API',['../group__MMAGIC__DATALINK__CONTROLLER.html',1,'']]],
+  ['core_20mmhal_5fcore_20api_19',['Morse Micro Hardware Abstraction Layer Core (mmhal_core) API',['../group__MMHAL__CORE.html',1,'']]],
+  ['counting_20semaphores_20',['Counting semaphores',['../group__MMOSAL__SEM.html',1,'']]],
+  ['cyclic_20redundancy_20check_20mmcrc_20api_21',['Morse Micro Cyclic Redundancy Check (mmcrc) API',['../group__MMCRC.html',1,'']]]
 ];

@@ -439,7 +439,7 @@ static void mesh_mpm_send_plink_action(struct wpa_supplicant *wpa_s,
 	wpa_msg(wpa_s, MSG_DEBUG, "Mesh MPM: Sending peering frame type %d to "
 		MACSTR " (my_lid=0x%x peer_lid=0x%x)",
 		type, MAC2STR(sta->addr), sta->my_lid, sta->peer_lid);
-	ret = wpa_drv_send_action(wpa_s, wpa_s->assoc_freq, 0,
+	ret = wpa_drv_send_action(wpa_s, wpa_s->assoc_freq, 0, 0,
 				  sta->addr, wpa_s->own_addr, wpa_s->own_addr,
 				  wpabuf_head(buf), wpabuf_len(buf), 0);
 	if (ret < 0)
@@ -1432,22 +1432,36 @@ void mesh_mpm_action_rx(struct wpa_supplicant *wpa_s,
 }
 
 #if defined(CONFIG_MESH) && defined(CONFIG_IEEE80211AH)
-void mesh_mpm_kickout_peer(struct hostapd_data *hapd)
+void mesh_mpm_kickout_peer(struct wpa_supplicant *wpa_s)
 {
-	struct sta_info *sta = ap_get_sta(hapd, hapd->mesh_kickout_peer_addr);
+	struct hostapd_data *hapd = wpa_s->ifmsh->bss[0];
 
-	if (!sta) {
-		wpa_printf(MSG_ERROR, "%s: Peer " MACSTR " not found - stas=%d, links=%d/%d\n",
-				__func__,
-				MAC2STR(hapd->mesh_kickout_peer_addr), hapd->num_sta,
-				hapd->num_plinks, hapd->max_plinks);
-		return;
+	if (!is_broadcast_ether_addr(hapd->mesh_kickout_peer_addr)) {
+		struct sta_info *sta = ap_get_sta(hapd, hapd->mesh_kickout_peer_addr);
+
+		if (!sta) {
+			wpa_printf(MSG_ERROR, "%s: Peer " MACSTR "not found stas=%d, links=%d/%d\n",
+					__func__,
+					MAC2STR(hapd->mesh_kickout_peer_addr), hapd->num_sta,
+					hapd->num_plinks, hapd->max_plinks);
+			return;
+		}
+
+		wpa_printf(MSG_DEBUG, "%s: closing plink sta=" MACSTR "\n", __func__,
+				   MAC2STR(sta->addr));
+		ap_free_sta(hapd, sta);
+		/* Clear kickout peer addr */
+		memset(hapd->mesh_kickout_peer_addr, 0, ETH_ALEN);
+	} else {
+		wpa_printf(MSG_DEBUG, "%s: closing all peers link addr=" MACSTR "\n", __func__,
+			MAC2STR(hapd->mesh_kickout_peer_addr));
+		/* notify peers we're leaving */
+		ap_for_each_sta(hapd, mesh_mpm_plink_close, wpa_s);
+
+		hapd->num_plinks = 0;
+		hostapd_free_stas(hapd);
+		eloop_cancel_timeout(peer_add_timer, wpa_s, NULL);
 	}
-
-	wpa_printf(MSG_DEBUG, "%s: closing plink sta=" MACSTR "\n", __func__, MAC2STR(sta->addr));
-	ap_free_sta(hapd, sta);
-	/* Clear kickout peer addr */
-	memset(hapd->mesh_kickout_peer_addr, 0, ETH_ALEN);
 }
 #endif /* CONFIG_MESH && CONFIG_IEEE80211AH */
 

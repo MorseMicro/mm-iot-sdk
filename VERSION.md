@@ -1,1 +1,1 @@
-MM-IOT-SDK version 2.14.3
+MM-IOT-SDK version 2.15.1

@@ -798,19 +798,20 @@ enum mmwlan_status mmdrv_cfg_mpsw(uint32_t airtime_min_us,
 
     if ((airtime_min_us > 0) || (airtime_max_us > 0))
     {
-        cmd.set_cfgs |= MORSE_CMD_SET_MPSW_CFG_PKT_SPC_WIN_LEN;
+        cmd.set_cfgs |= MORSE_CMD_SET_MPSW_CFG_AIRTIME_BOUNDS;
     }
     if (packet_space_window_length_us > 0)
     {
-        cmd.set_cfgs |= MORSE_CMD_SET_MPSW_CFG_AIRTIME_BOUNDS;
+        cmd.set_cfgs |= MORSE_CMD_SET_MPSW_CFG_PKT_SPC_WIN_LEN;
     }
 
     if ((cmd.set_cfgs & MORSE_CMD_SET_MPSW_CFG_PKT_SPC_WIN_LEN) ||
         (cmd.set_cfgs & MORSE_CMD_SET_MPSW_CFG_AIRTIME_BOUNDS))
     {
-        cmd.set_cfgs |= MORSE_CMD_SET_MPSW_CFG_ENABLED;
         cmd.config.enable = 1;
     }
+
+    cmd.set_cfgs |= MORSE_CMD_SET_MPSW_CFG_ENABLED;
 
     return morse_cmd_tx(&driver_data,
                         (struct morse_cmd_resp *)&resp,
@@ -862,6 +863,19 @@ enum mmwlan_status mmdrv_cfg_bss(uint16_t vif_id,
                            .beacon_interval_tu = htole16(beacon_int),
                            .cssid = htole32(cssid),
                            .dtim_period = htole16(dtim_period));
+
+    return morse_cmd_tx(&driver_data, NULL, (struct morse_cmd_req *)&cmd, 0, 0, false);
+}
+
+enum mmwlan_status mmdrv_set_bss_color(uint16_t vif_id, uint8_t bss_color)
+{
+    if (!driver_data.started)
+    {
+        return MMWLAN_NOT_RUNNING;
+    }
+
+    struct morse_cmd_req_set_bss_color cmd =
+        MORSE_COMMAND_INIT(cmd, MORSE_CMD_ID_SET_BSS_COLOR, vif_id, .bss_color = bss_color);
 
     return morse_cmd_tx(&driver_data, NULL, (struct morse_cmd_req *)&cmd, 0, 0, false);
 }
@@ -1108,17 +1122,17 @@ enum mmwlan_status mmdrv_tx_frame(struct mmpkt *mmpkt, bool is_mgmt)
 
     if (is_mgmt)
     {
-        mq = driverd->cfg->ops->skbq_mgmt_tc_q(driverd);
+        mq = &driverd->chip_if.mgmt_q;
         channel = MORSE_SKB_CHAN_MGMT;
     }
     else if (tx_metadata->flags & MMDRV_TX_FLAG_NO_ACK)
     {
-        mq = driverd->cfg->ops->skbq_tc_q_from_aci(driverd, aci);
+        mq = skbq_tc_q_from_aci(driverd, aci);
         channel = MORSE_SKB_CHAN_DATA_NOACK;
     }
     else
     {
-        mq = driverd->cfg->ops->skbq_tc_q_from_aci(driverd, aci);
+        mq = skbq_tc_q_from_aci(driverd, aci);
         channel = MORSE_SKB_CHAN_DATA;
     }
 

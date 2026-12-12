@@ -60,7 +60,7 @@ gas_dialog_create(struct hostapd_data *hapd, const u8 *addr, u8 dialog_token)
 			   "GAS query");
 		sta = ap_sta_add(hapd, addr);
 		if (!sta) {
-			wpa_printf(MSG_DEBUG, "Failed to add STA " MACSTR
+			wpa_printf(MSG_INFO, "Failed to add STA " MACSTR
 				   " for GAS query", MAC2STR(addr));
 			return NULL;
 		}
@@ -113,7 +113,7 @@ gas_serv_dialog_find(struct hostapd_data *hapd, const u8 *addr,
 
 	sta = ap_get_sta(hapd, addr);
 	if (!sta) {
-		wpa_printf(MSG_DEBUG, "ANQP: could not find STA " MACSTR,
+		wpa_printf(MSG_INFO, "ANQP: could not find STA " MACSTR,
 			   MAC2STR(addr));
 		return NULL;
 	}
@@ -124,7 +124,7 @@ gas_serv_dialog_find(struct hostapd_data *hapd, const u8 *addr,
 		ap_sta_replenish_timeout(hapd, sta, 5);
 		return &sta->gas_dialog[i];
 	}
-	wpa_printf(MSG_DEBUG, "ANQP: Could not find dialog for "
+	wpa_printf(MSG_INFO, "ANQP: Could not find dialog for "
 		   MACSTR " dialog_token %u", MAC2STR(addr), dialog_token);
 	return NULL;
 }
@@ -208,7 +208,7 @@ static void anqp_add_elem(struct hostapd_data *hapd, struct wpabuf *buf,
 	if (!elem)
 		return;
 	if (wpabuf_tailroom(buf) < 2 + 2 + wpabuf_len(elem->payload)) {
-		wpa_printf(MSG_DEBUG, "ANQP: No room for InfoID %u payload",
+		wpa_printf(MSG_INFO, "ANQP: No room for InfoID %u payload",
 			   infoid);
 		return;
 	}
@@ -942,7 +942,7 @@ static void rx_anqp_query_list_id(struct hostapd_data *hapd, u16 info_id,
 			break;
 		}
 		if (qi->num_extra_req == ANQP_MAX_EXTRA_REQ) {
-			wpa_printf(MSG_DEBUG,
+			wpa_printf(MSG_INFO,
 				   "ANQP: No more room for extra requests - ignore Info Id %u",
 				   info_id);
 			break;
@@ -1127,7 +1127,7 @@ static void rx_anqp_vendor_specific(struct hostapd_data *hapd,
 	u32 oui;
 
 	if (end - pos < 4) {
-		wpa_printf(MSG_DEBUG, "ANQP: Too short vendor specific ANQP "
+		wpa_printf(MSG_INFO, "ANQP: Too short vendor specific ANQP "
 			   "Query element");
 		return;
 	}
@@ -1335,7 +1335,7 @@ static void gas_serv_rx_gas_initial_req(struct hostapd_data *hapd,
 		MAC2STR(sa), dialog_token);
 
 	if (*pos != WLAN_EID_ADV_PROTO) {
-		wpa_msg(hapd->msg_ctx, MSG_DEBUG,
+		wpa_msg(hapd->msg_ctx, MSG_INFO,
 			"GAS: Unexpected IE in GAS Initial Request: %u", *pos);
 		return;
 	}
@@ -1343,7 +1343,7 @@ static void gas_serv_rx_gas_initial_req(struct hostapd_data *hapd,
 
 	slen = *pos++;
 	if (slen > end - pos || slen < 2) {
-		wpa_msg(hapd->msg_ctx, MSG_DEBUG,
+		wpa_msg(hapd->msg_ctx, MSG_INFO,
 			"GAS: Invalid IE in GAS Initial Request");
 		return;
 	}
@@ -1361,7 +1361,7 @@ static void gas_serv_rx_gas_initial_req(struct hostapd_data *hapd,
 
 	if (*pos != ACCESS_NETWORK_QUERY_PROTOCOL) {
 		struct wpabuf *buf;
-		wpa_msg(hapd->msg_ctx, MSG_DEBUG,
+		wpa_msg(hapd->msg_ctx, MSG_INFO,
 			"GAS: Unsupported GAS advertisement protocol id %u",
 			*pos);
 		if (sa[0] & 0x01)
@@ -1425,7 +1425,7 @@ static void gas_serv_rx_gas_initial_req(struct hostapd_data *hapd,
 		pos += 2;
 
 		if (elen > end - pos) {
-			wpa_printf(MSG_DEBUG, "ANQP: Invalid Query Request");
+			wpa_printf(MSG_INFO, "ANQP: Invalid Query Request");
 			return;
 		}
 
@@ -1470,7 +1470,7 @@ static void gas_serv_rx_gas_comeback_req(struct hostapd_data *hapd,
 
 	dialog = gas_serv_dialog_find(hapd, sa, dialog_token);
 	if (!dialog) {
-		wpa_msg(hapd->msg_ctx, MSG_DEBUG, "GAS: No pending SD "
+		wpa_msg(hapd->msg_ctx, MSG_INFO, "GAS: No pending SD "
 			"response fragment for " MACSTR " dialog token %u",
 			MAC2STR(sa), dialog_token);
 
@@ -1494,7 +1494,7 @@ static void gas_serv_rx_gas_comeback_req(struct hostapd_data *hapd,
 	buf = wpabuf_alloc_copy(wpabuf_head_u8(dialog->sd_resp) +
 				dialog->sd_resp_pos, frag_len);
 	if (buf == NULL) {
-		wpa_msg(hapd->msg_ctx, MSG_DEBUG, "GAS: Failed to allocate "
+		wpa_msg(hapd->msg_ctx, MSG_INFO, "GAS: Failed to allocate "
 			"buffer");
 		gas_serv_dialog_clear(dialog);
 		return;

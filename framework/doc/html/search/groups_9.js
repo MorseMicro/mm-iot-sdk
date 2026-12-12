@@ -1,4 +1,26 @@
 var searchData=
 [
-  ['queues_20_28aka_20pipes_29_0',['Queues (aka pipes)',['../group__MMOSAL__QUEUE.html',1,'']]]
+  ['lan_20management_0',['Module wlan: Wireless LAN management.',['../group__MMAGIC__CONTROLLER__WLAN.html',1,'']]],
+  ['lan_20mmwlan_20api_1',['Morse Micro Wireless LAN (mmwlan) API',['../group__MMWLAN.html',1,'']]],
+  ['layer_20api_2',['Morse Micro File System Hardware Abstraction Layer API',['../group__MMHAL__FS.html',1,'']]],
+  ['layer_20api_3',['Morse Micro Trace abstraction layer API',['../group__MMTRACE.html',1,'']]],
+  ['layer_20core_20mmhal_5fcore_20api_4',['Morse Micro Hardware Abstraction Layer Core (mmhal_core) API',['../group__MMHAL__CORE.html',1,'']]],
+  ['layer_20hal_20for_20morse_20micro_20embedded_20test_20engine_20emmet_5',['Hardware Abstraction Layer (HAL) for Morse Micro Embedded Test Engine (Emmet)',['../group__EMMET__HAL.html',1,'']]],
+  ['layer_20mmhal_20api_6',['Morse Micro Hardware Abstraction Layer (mmhal) API',['../group__MMHAL.html',1,'']]],
+  ['layer_20mmhal_5fapp_20api_7',['Morse Micro Application Abstraction Layer (mmhal_app) API',['../group__MMHAL__APP.html',1,'']]],
+  ['layer_20mmhal_5fflash_20api_8',['Morse Micro Flash Hardware Abstraction Layer (mmhal_flash) API',['../group__MMHAL__FLASH.html',1,'']]],
+  ['layer_20mmhal_5fos_20api_9',['Morse Micro Operating System Hardware Abstraction Layer (mmhal_os) API',['../group__MMHAL__OS.html',1,'']]],
+  ['layer_20mmhal_5fuart_20api_10',['Morse Micro UART Hardware Abstraction Layer (mmhal_uart) API',['../group__MMHAL__UART.html',1,'']]],
+  ['layer_20mmhal_5fwlan_20api_11',['Morse Micro WLAN Hardware Abstraction Layer (mmhal_wlan) API',['../group__MMHAL__WLAN.html',1,'']]],
+  ['layer_20mmipal_20api_12',['Morse Micro IP Stack Abstraction Layer (MMIPAL) API',['../group__MMIPAL.html',1,'']]],
+  ['layer_20mmosal_20api_13',['Morse Micro Operating System Abstraction Layer (mmosal) API',['../group__MMOSAL.html',1,'']]],
+  ['layer_20protocol_20apis_14',['Application Layer Protocol APIs',['../group__MMAPP.html',1,'']]],
+  ['line_20interface_20cli_15',['Morse Command Line Interface (CLI)',['../group__MMAGIC__CLI.html',1,'']]],
+  ['line_20internet_20protocol_20slip_20implementation_16',['Serial Line Internet Protocol (SLIP) implementation.',['../group__SLIP.html',1,'']]],
+  ['link_17',['Definitions for SPI data link',['../group__MMAGIC__DATALINK__CONTROLLER__SPI.html',1,'']]],
+  ['link_20api_18',['Morse M2M Interface Controller Data Link API',['../group__MMAGIC__DATALINK__CONTROLLER.html',1,'']]],
+  ['list_20mmpkt_5flist_20api_19',['Morse Micro Packet List (mmpkt_list) API',['../group__MMPKT__LIST.html',1,'']]],
+  ['loader_20api_20',['Morse BINary Loader API',['../group__MBIN.html',1,'']]],
+  ['logging_20infrastructure_21',['Morse Micro Logging Infrastructure',['../group__MMLOG.html',1,'']]],
+  ['loop_22',['Main loop',['../group__MMOSAL__MAIN.html',1,'']]]
 ];

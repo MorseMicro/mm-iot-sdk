@@ -234,15 +234,14 @@ static int wpas_mesh_update_freq_params(struct wpa_supplicant *wpa_s)
 	if (hostapd_set_freq_params(
 		    &params->freq,
 		    ifmsh->conf->hw_mode,
-		    ifmsh->freq,
-		    ifmsh->freq_khz,
+		    ifmsh->freq, 0,
 		    ifmsh->conf->channel,
 		    ifmsh->conf->enable_edmg,
 		    ifmsh->conf->edmg_channel,
 		    ifmsh->conf->ieee80211n,
 		    ifmsh->conf->ieee80211ac,
 		    ifmsh->conf->ieee80211ax,
-		    ifmsh->conf->ieee80211ah,
+		    ifmsh->conf->ieee80211be,
 		    ifmsh->conf->secondary_channel,
 		    hostapd_get_oper_chwidth(ifmsh->conf),
 		    hostapd_get_oper_centr_freq_seg0_idx(ifmsh->conf),
@@ -492,7 +491,7 @@ static int wpa_supplicant_mesh_init(struct wpa_supplicant *wpa_s,
 		}
 	}
 
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	morse_ibss_mesh_setup_freq(wpa_s, ssid, freq, conf);
 #endif
 
@@ -708,7 +707,7 @@ int wpa_supplicant_join_mesh(struct wpa_supplicant *wpa_s,
 	int ret = 0;
 	int channel_or_frequency = ssid->frequency;
 
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	struct hostapd_config *conf = hostapd_config_defaults();
 
 	channel_or_frequency = ssid->channel;
@@ -728,7 +727,7 @@ int wpa_supplicant_join_mesh(struct wpa_supplicant *wpa_s,
 	params->meshid = ssid->ssid;
 	params->meshid_len = ssid->ssid_len;
 
-#ifdef CONFIG_IEEE80211AH
+#ifdef CONFIG_MORSE_5GHZ_MAPPED
 	if (conf) {
 		morse_ibss_mesh_setup_freq(wpa_s, ssid, &params->freq, conf);
 		hostapd_config_free(conf);
@@ -738,7 +737,7 @@ int wpa_supplicant_join_mesh(struct wpa_supplicant *wpa_s,
 	}
 #else
 	ibss_mesh_setup_freq(wpa_s, ssid, &params->freq);
-#endif /* CONFIG_IEEE80211AH */
+#endif /* CONFIG_MORSE_5GHZ_MAPPED */
 
 	wpa_s->mesh_ht_enabled = !!params->freq.ht_enabled;
 	wpa_s->mesh_vht_enabled = !!params->freq.vht_enabled;

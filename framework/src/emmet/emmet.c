@@ -7,6 +7,8 @@
 #include "emmet_private.h"
 #include "mmhal_core.h"
 
+#include "emmet.h"
+
 static void *emmet_alloc(void *allocator_data, size_t size)
 {
     MM_UNUSED(allocator_data);

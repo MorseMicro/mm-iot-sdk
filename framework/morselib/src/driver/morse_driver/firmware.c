@@ -283,10 +283,6 @@ int morse_firmware_init(struct driver_data *driverd,
 
     while (retries--)
     {
-        if (driverd->cfg->pre_load_prepare)
-        {
-            ret = ret ? ret : driverd->cfg->pre_load_prepare(driverd);
-        }
         ret = ret ? ret : morse_firmware_invalidate_host_ptr(driverd);
         ret = ret ? ret : morse_firmware_load_mbin(driverd, fw_callback);
         ret = ret ? ret : morse_bcf_load_mbin(driverd, bcf_callback, driverd->bcf_address);

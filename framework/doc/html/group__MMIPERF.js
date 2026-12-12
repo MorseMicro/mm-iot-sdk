@@ -18,6 +18,7 @@ var group__MMIPERF =
     ] ],
     [ "mmiperf_client_args", "structmmiperf__client__args.html", [
       [ "amount", "structmmiperf__client__args.html#acc821f1f8b906b475419389cb2ac6840", null ],
+      [ "local_port", "structmmiperf__client__args.html#a9c45cba488c1f9939a453208924cccf1", null ],
       [ "packet_size", "structmmiperf__client__args.html#a7be8a86a6762930310832a680bc17f1e", null ],
       [ "report_arg", "structmmiperf__client__args.html#ad02cd0e9fea6f7f72594a1b9d1c36b41", null ],
       [ "report_fn", "structmmiperf__client__args.html#a9466462cdbb2c82626450fccfd2c96a4", null ],
